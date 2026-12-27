@@ -55,3 +55,18 @@ jobs:
       # The AAR metadata check catches a compileSdk that a dependency has outgrown.
       - working-directory: packages/kmp
         run: ./gradlew :inlayer:checkAndroidMainAarMetadata spotlessCheck :inlayer:checkKotlinAbi :inlayer:testAndroidHostTest
+
+  flutter:
+    name: Flutter package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - working-directory: packages/flutter
+        run: |
+          flutter pub get
+          dart analyze
+          flutter test
