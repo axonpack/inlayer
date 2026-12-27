@@ -5,7 +5,8 @@ it on a fixed origin with no local server, every route resolves from the build's
 (including `[id]`, `[...slug]` and `[[...opt]]`), and the page and the app call each other through
 one typed contract.
 
-The web side is [`@inlayer/web`](../web/README.md). This package is the host: the view, the bridge's
+Set up the web app with [`@inlayer/web`](https://github.com/axonpack/inlayer/tree/main/packages/web). Its README covers installing it, the build config for
+Next.js and Vite, and calling the app from the page. This package is the host: the view, the bridge's
 app side and the config plugin.
 
 - Every path loads the right page: `/items/123`, `/docs/a/b`, `/shop`, a reload on any of them, and
