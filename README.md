@@ -27,6 +27,9 @@ browser. A few limits:
   `localStorage` or `IndexedDB`, or ask the app.
 - The system can clear web storage when the device runs low on space, and clearing the app's data
   removes it.
+- Android's web view writes `localStorage` to disk a few seconds after a change. If the app is
+  killed within those seconds, the change is lost. `IndexedDB` writes are on disk once their
+  transaction completes.
 - Keep tokens and keys out of web storage. Add a method to the contract that the app backs with the
   Keychain on iOS or the Keystore on Android, and call it from the page.
 
@@ -49,6 +52,12 @@ bun run format
 `bun run check:variants` there builds it four ways and checks which `.inlayer.*` files each build
 used. The native tests are `xcrun swift test` in `native/ios` and `./gradlew testDebugUnitTest` in
 `native/android`. The Flutter package runs `flutter test` and `dart analyze` in `packages/flutter`.
+
+The Maestro flows in `example/e2e` run against every host's example app. `scripts/e2e.sh build
+<rn|flutter|kmp> <android|ios>` builds one (after `example/web` is built) and prints its path, and
+`scripts/e2e.sh test <host> <os> <path>` installs it on the running emulator or simulator and runs
+the flows. `.github/workflows/e2e.yml` does both for all six combinations every night, and can be
+started by hand from the Actions tab.
 
 ## Releasing
 

@@ -15,6 +15,12 @@ appId: ${APP_ID}
     text: "token-[a-z0-9]+"
 - assertVisible: "Local storage: ${maestro.copiedText}"
 - assertVisible: "IndexedDB: ${maestro.copiedText}"
+# Android's web view writes localStorage to disk a few seconds after a change, so give it time
+# before the app is killed (README, "Storage").
+- extendedWaitUntil:
+    visible: "never shown"
+    timeout: 5000
+    optional: true
 
 - stopApp
 - launchApp

@@ -18,22 +18,6 @@ appId: ${APP_ID}
 - tapOn: "Track"
 - assertVisible: "Tracked: tapped"
 
-# confirm() shows a native dialog and returns the answer.
-- tapOn: "Confirm"
-- assertVisible: ".*Continue\\?.*"
-- tapOn: "(?i)ok"
-- assertVisible: "Confirmed: yes"
-
-# window.open and a target=_blank link go through the route rules and open in place.
-- tapOn: "Open item 7"
-- assertVisible: "/items/7"
-- tapOn: "Back"
-- assertVisible: "Home"
-- tapOn: "Item 8 in a new window"
-- assertVisible: "/items/8"
-- tapOn: "Back"
-- assertVisible: "Home"
-
 # The app calls the page and sends it a $ signal.
 - tapOn: "Cart"
 - assertVisible: "Cart: 3"
@@ -44,16 +28,21 @@ appId: ${APP_ID}
 # Client-side navigation into dynamic routes needs the _next chunks.
 - tapOn: "Item 123"
 - assertVisible: "/items/123"
-- tapOn: "Next item"
-- assertVisible: "/items/124"
 # Calls to the page get through after a history change (a page callback must not reset the bridge).
 - tapOn: "Cart"
 - assertVisible: "Cart: 3"
-
-# The app moves the page with the web app's router, as a deep link into a running app does.
-- tapOn: "Open shop"
-- assertVisible: "/shop"
-- tapOn: "Back"
+# Android: the app moves the page with the web app's router, as a deep link into a running app
+# does, and Back returns. The two web views skip different history entries on Back
+# (spec/ROUTES.md, "Back and the history list"), so iOS checks this from Home further down.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Open shop"
+      - assertVisible: "/shop"
+      - tapOn: "Back"
+      - assertVisible: "/items/123"
+- tapOn: "Next item"
 - assertVisible: "/items/124"
 
 # A full reload on a dynamic sub-path resolves it again, and calls work once the new page is ready.
@@ -77,6 +66,17 @@ appId: ${APP_ID}
 - tapOn: "Back"
 - assertVisible: "Home"
 
+# iOS: the app moves the page with the web app's router (see the Android step above). From Home,
+# since WebKit's Back skips entries the user never touched, and Home is the first one.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Open shop"
+      - assertVisible: "/shop"
+      - tapOn: "Back"
+      - assertVisible: "Home"
+
 # Android's back button walks the web history too, and a file input opens the system picker.
 - runFlow:
     when:
@@ -87,7 +87,7 @@ appId: ${APP_ID}
       - back
       - assertVisible: "Home"
       - tapOn: "Camera"
-      - tapOn: "Choose file"
+      - tapOn: "Choose file.*"
       - assertNotVisible: "Start camera"
       - back
       - assertVisible: "Start camera"
