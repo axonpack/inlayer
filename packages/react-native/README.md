@@ -195,6 +195,9 @@ own props are:
 | `devServerUrl`  | `string`                                                       | In development builds, loads a dev server instead of the bundle, for example `http://localhost:3000`.    |
 | `media`         | `"deny" \| "prompt" \| "grant"`                                | How the page's camera and microphone requests are answered. Default `prompt`.                            |
 
+`bridge` and `devServerUrl` are read once, when the view mounts. A debug build warns when `bridge`
+changes; give the view a new `key` to switch bridges.
+
 `media` answers `getUserMedia` for the app origin only (on iOS, the main frame only). `deny` refuses
 every request. `prompt` lets the system ask for a permission the app doesn't hold yet, then grants it
 if the user allows it. `grant` grants what the app already holds, without asking. On Android, declare

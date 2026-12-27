@@ -16,6 +16,9 @@ import type { WebViewMessageEvent } from "../webview/WebViewTypes";
 
 declare const __DEV__: boolean;
 
+const BRIDGE_CHANGED =
+  "inlayer: InlayerView keeps the bridge it was mounted with, so the new `bridge` prop is ignored. Create the bridge once (outside render or in useMemo), or give the view a new `key`.";
+
 /** The methods InlayerView uses on the web view's ref. */
 type WebViewHandle = { goBack(): void; reload(): void; injectJavaScript(script: string): void };
 // The platform files (`WebView.ios.tsx`, `WebView.android.tsx`) forward a ref; the fallback the
@@ -49,6 +52,11 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
   );
 
   useEffect(() => link.detach, [link]);
+
+  const firstBridge = useRef(bridge);
+  useEffect(() => {
+    if (__DEV__ && bridge !== firstBridge.current) console.warn(BRIDGE_CHANGED);
+  }, [bridge]);
 
   useImperativeHandle(ref, () => ({
     goBack: () => webView.current?.goBack(),

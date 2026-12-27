@@ -34,7 +34,8 @@ Shows the bundled web app and connects it to `bridge`. It forwards a ref of type
 | `textZoom`                                                               | `number`                        | Android text zoom in percent.                                                                       |
 | `keyboardDisplayRequiresUserAction`                                      | `boolean`                       | Whether the page needs a tap before it can open the keyboard.                                       |
 
-No other web view prop is accepted: the rest would bypass routing or the bridge.
+No other web view prop is accepted: the rest would bypass routing or the bridge. `bridge` and
+`devServerUrl` are read once, on mount; a debug build warns when `bridge` changes.
 
 ### `InlayerViewRef`
 
