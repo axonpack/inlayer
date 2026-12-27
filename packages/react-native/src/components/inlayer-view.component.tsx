@@ -93,6 +93,8 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
   return (
     <WebView
       allowsBackForwardNavigationGestures
+      // Android turns this on for debug builds by itself; iOS needs the prop.
+      webviewDebuggingEnabled={__DEV__}
       // One window on Android, so window.open and target=_blank load here, through the route rules.
       setSupportMultipleWindows={false}
       {...props}
