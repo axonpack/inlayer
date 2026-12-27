@@ -61,13 +61,20 @@ appId: ${APP_ID}
 - tapOn: "Back"
 - assertVisible: "Home"
 
-# Android's back button walks the web history too.
+# Android's back button walks the web history too, and a file input opens the system picker.
 - runFlow:
     when:
       platform: Android
     commands:
       - tapOn: "Item 123"
       - assertVisible: "/items/123"
+      - back
+      - assertVisible: "Home"
+      - tapOn: "Camera"
+      - tapOn: "Choose file"
+      - assertNotVisible: "Start camera"
+      - back
+      - assertVisible: "Start camera"
       - back
       - assertVisible: "Home"
 

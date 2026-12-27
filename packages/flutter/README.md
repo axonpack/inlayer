@@ -149,6 +149,13 @@ needs a route above the view, which `MaterialApp`, `CupertinoApp` and `WidgetsAp
 Android's web view skips history entries that were added without a user gesture. So after a new
 `path` moves the page, `goBack()` on Android goes one entry further back than on iOS.
 
+## Web view behaviour
+
+What the web view does on its own, the same as in the React Native host:
+
+- On Android, `<input type=file>` opens the system file picker. Taking a photo from the input isn't
+  supported yet.
+
 ## Security
 
 - Only pages from the app's origin, in the main frame, can call `handlers`. Anything else gets

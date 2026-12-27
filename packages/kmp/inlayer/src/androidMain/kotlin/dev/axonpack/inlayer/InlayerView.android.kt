@@ -2,7 +2,9 @@ package dev.axonpack.inlayer
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.net.Uri
 import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -42,6 +44,13 @@ public actual fun InlayerView(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             asked?.invoke()
             asked = null
+        }
+    // `<input type=file>`: one system picker at a time (InlayerWebChromeClient.onShowFileChooser in React Native).
+    var picking by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
+    val pickLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            picking?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(it.resultCode, it.data))
+            picking = null
         }
     val origin = InlayerRequestInterceptor.ORIGIN
 
@@ -93,6 +102,18 @@ public actual fun InlayerView(
                                     askLauncher.launch(permissions)
                                 }
                             }
+                        }
+
+                        override fun onShowFileChooser(
+                            view: WebView,
+                            callback: ValueCallback<Array<Uri>>,
+                            params: FileChooserParams,
+                        ): Boolean {
+                            if (picking != null) return false
+                            picking = callback
+                            return runCatching { pickLauncher.launch(params.createIntent()) }
+                                .onFailure { picking = null }
+                                .isSuccess
                         }
                     }
                 lateinit var transport: InlayerBridge

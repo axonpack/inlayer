@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.view.View
 import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -25,9 +26,14 @@ import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
 
 /** Registers the `inlayer/view` platform view, which serves the app's `inlayer-www` Flutter assets. */
-class InlayerPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermissionsResultListener {
+class InlayerPlugin :
+  FlutterPlugin,
+  ActivityAware,
+  PluginRegistry.RequestPermissionsResultListener,
+  PluginRegistry.ActivityResultListener {
   private var activity: ActivityPluginBinding? = null
   private val waiting = mutableMapOf<Int, () -> Unit>()
+  private val picking = mutableMapOf<Int, (Int, Intent?) -> Unit>()
   private var nextCode = 0x1a70
 
   /** Asks for runtime permissions through the app's activity, then calls [done] whatever the answer. */
@@ -36,6 +42,22 @@ class InlayerPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermis
     val code = nextCode++
     waiting[code] = done
     activity.activity.requestPermissions(permissions, code)
+  }
+
+  /** Starts [intent] for a result through the app's activity. Returns false when it can't start. */
+  private fun pick(intent: Intent, done: (resultCode: Int, data: Intent?) -> Unit): Boolean {
+    val activity = activity ?: return false
+    val code = nextCode++
+    picking[code] = done
+    return runCatching { activity.activity.startActivityForResult(intent, code) }
+      .onFailure { picking.remove(code) }
+      .isSuccess
+  }
+
+  override fun onActivityResult(code: Int, resultCode: Int, data: Intent?): Boolean {
+    val done = picking.remove(code) ?: return false
+    done(resultCode, data)
+    return true
   }
 
   override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray): Boolean {
@@ -47,10 +69,12 @@ class InlayerPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermis
   override fun onAttachedToActivity(binding: ActivityPluginBinding) {
     activity = binding
     binding.addRequestPermissionsResultListener(this)
+    binding.addActivityResultListener(this)
   }
 
   override fun onDetachedFromActivity() {
     activity?.removeRequestPermissionsResultListener(this)
+    activity?.removeActivityResultListener(this)
     activity = null
   }
 
@@ -71,7 +95,7 @@ class InlayerPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermis
       "inlayer/view",
       object : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
         override fun create(context: Context, id: Int, args: Any?): PlatformView =
-          InlayerPlatformView(context, id, args as? Map<*, *> ?: emptyMap<String, Any>(), messenger, files, ::ask)
+          InlayerPlatformView(context, id, args as? Map<*, *> ?: emptyMap<String, Any>(), messenger, files, ::ask, ::pick)
       },
     )
   }
@@ -90,6 +114,7 @@ private class InlayerPlatformView(
   messenger: BinaryMessenger,
   files: InlayerFiles,
   ask: (permissions: Array<String>, done: () -> Unit) -> Unit,
+  pick: (intent: Intent, done: (resultCode: Int, data: Intent?) -> Unit) -> Boolean,
 ) : PlatformView {
   private val webView = WebView(context)
   private val channel = MethodChannel(messenger, "inlayer/view_$id")
@@ -139,6 +164,10 @@ private class InlayerPlatformView(
     webView.webChromeClient = object : WebChromeClient() {
       override fun onPermissionRequest(request: PermissionRequest) =
         InlayerMedia.onPermissionRequest(request, media, context, ask)
+
+      // `<input type=file>`: the system picker (InlayerWebChromeClient.onShowFileChooser in React Native).
+      override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams) =
+        pick(params.createIntent()) { code, data -> callback.onReceiveValue(FileChooserParams.parseResult(code, data)) }
     }
     channel.setMethodCallHandler { call, result ->
       when (call.method) {

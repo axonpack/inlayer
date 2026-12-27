@@ -133,6 +133,12 @@ bridge.send("showBanner", "Saved") // doesn't wait
 - The page's uncaught errors and promise rejections reach `bridge.onWebError`. So does `Protocol mismatch: the page speaks 1 and the app speaks 2. …`, once per page load, when the page was built with another protocol version. Upgrade the page's `@inlayer/web` together with this package.
 - Use the bridge from the main thread.
 
+## Web view behaviour
+
+What the web view does on its own, the same as in the React Native host:
+
+- On Android, `<input type=file>` opens the system file picker. Taking a photo from the input isn't supported yet.
+
 ## Reference
 
 ### `InlayerView`
