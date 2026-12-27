@@ -1,5 +1,16 @@
 # @inlayer/react-native
 
+## 0.4.1
+
+### Patch Changes
+
+- 79fc86a: The npm pages link to the docs at https://axonpack.dev/docs/inlayer/.
+
+  - `homepage` in both packages is the docs site instead of the GitHub README
+
+- Updated dependencies [79fc86a]
+  - @inlayer/web@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes
