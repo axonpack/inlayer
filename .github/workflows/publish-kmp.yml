@@ -4,9 +4,12 @@ on:
   push:
     tags:
       - "inlayer-kmp-v[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
 
 jobs:
   publish:
+    # "Run workflow" publishes VERSION_NAME from main; any other branch is skipped.
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
     runs-on: macos-latest # the iOS targets only build on macOS
     environment: maven-central
     permissions:
@@ -20,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: The tag matches VERSION_NAME
+        if: github.ref_type == 'tag'
         run: test "${GITHUB_REF_NAME#inlayer-kmp-v}" = "$(sed -n 's/^VERSION_NAME=//p' packages/kmp/gradle.properties)"
       - uses: actions/setup-java@v4
         with:
