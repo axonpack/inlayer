@@ -45,7 +45,7 @@ kotlin {
 
     android {
         namespace = "dev.axonpack.inlayer"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk { version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 1 } }
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
         withHostTest {}
