@@ -194,7 +194,12 @@ class _InlayerViewState extends State<InlayerView> {
 
   @override
   Widget build(BuildContext context) {
-    final params = {'origin': _origin, 'media': widget.media.name};
+    // `debug` makes the web view inspectable (Safari, Chrome DevTools) in debug builds only.
+    final params = {
+      'origin': _origin,
+      'media': widget.media.name,
+      'debug': kDebugMode,
+    };
     const codec = StandardMessageCodec();
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       // The iOS swipe-back gesture walks the web history natively.

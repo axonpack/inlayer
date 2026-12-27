@@ -43,7 +43,7 @@ void main() {
             : tester
                   .widget<AndroidView>(find.byType(AndroidView))
                   .creationParams;
-        expect(params, {'origin': origin, 'media': 'prompt'});
+        expect(params, {'origin': origin, 'media': 'prompt', 'debug': true});
 
         await tester.pumpWidget(view(InlayerMediaPolicy.deny));
         expect(

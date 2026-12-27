@@ -48,6 +48,8 @@ final class InlayerPlatformView: NSObject, FlutterPlatformView, WKNavigationDele
     InlayerSchemeHandler(files: files).install(on: configuration)
     webView = WKWebView(frame: frame, configuration: configuration)
     webView.allowsBackForwardNavigationGestures = true
+    // Safari's Web Inspector can attach in debug builds, as in React Native (InlayerWebViewImpl.m).
+    if #available(iOS 16.4, *) { webView.isInspectable = args["debug"] as? Bool ?? false }
     channel = FlutterMethodChannel(name: "inlayer/view_\(id)", binaryMessenger: messenger)
     media = mediaPolicy(args["media"])
     super.init()

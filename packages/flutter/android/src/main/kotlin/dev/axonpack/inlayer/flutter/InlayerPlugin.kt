@@ -128,6 +128,8 @@ private class InlayerPlatformView(
   private lateinit var bridge: InlayerBridge
 
   init {
+    // Chrome DevTools can inspect it in debug builds, as in React Native (InlayerWebViewManager.kt).
+    if (args["debug"] == true) WebView.setWebContentsDebuggingEnabled(true)
     webView = makeWebView(context, ask, pick)
     channel.setMethodCallHandler { call, result ->
       when (call.method) {

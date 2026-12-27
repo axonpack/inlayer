@@ -2,6 +2,7 @@ package dev.axonpack.inlayer
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -63,6 +64,10 @@ public actual fun InlayerView(
         AndroidView(
             modifier = modifier,
             factory = { context ->
+                // Chrome DevTools can inspect it in debuggable builds, as in React Native (InlayerWebViewManager.kt).
+                if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                    WebView.setWebContentsDebuggingEnabled(true)
+                }
                 WebView(context).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true

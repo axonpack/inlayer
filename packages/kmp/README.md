@@ -140,6 +140,7 @@ What the web view does on its own, the same as in the React Native host:
 - On Android, `<input type=file>` opens the system file picker. Taking a photo from the input isn't supported yet.
 - When the web view's renderer stops (it crashed, or the system killed it for memory), the view reloads the page on the same URL and `bridge.onWebError` gets `The web view's renderer stopped; reloaded <url>`. Calls the old page had already received fail with `TIMEOUT`.
 - On iOS, `alert()`, `confirm()` and `prompt()` show native alerts. Android's web view shows its own.
+- In debug builds the page can be inspected: Safari's Web Inspector on iOS 16.4+ (a debug binary), and Chrome DevTools (`chrome://inspect`) on Android (a debuggable app). Release builds can't be inspected.
 
 ## Reference
 
