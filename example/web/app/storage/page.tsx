@@ -45,8 +45,8 @@ export default function StoragePage() {
       <h1>Storage</h1>
       <button onClick={write}>Write token</button>
       {written && <p>{written}</p>}
-      <p>Local storage: {local}</p>
-      <p>IndexedDB: {indexed}</p>
+      <p>{`Local storage: ${local}`}</p>
+      <p>{`IndexedDB: ${indexed}`}</p>
     </main>
   );
 }

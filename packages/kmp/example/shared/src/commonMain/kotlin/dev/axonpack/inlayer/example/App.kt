@@ -62,9 +62,11 @@ fun App() {
                     status = "Banner sent"
                 }
                 Choice("Open shop") { state.navigate("/shop") }
-                BasicText(status, Modifier.padding(8.dp))
+            }
+            Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Cycles prompt, grant, deny; the policy applies to the page's next request.
                 Choice("Media: ${media.name.lowercase()}") { media = MediaPolicy.entries[(media.ordinal + 1) % 3] }
+                BasicText(status, Modifier.padding(8.dp))
             }
             InlayerView(
                 state,

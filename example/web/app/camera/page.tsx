@@ -21,10 +21,8 @@ export default function CameraPage() {
       <button id="camera" onClick={start}>
         Start camera
       </button>
-      <p id="camera-state">Camera: {state}</p>
-      <label>
-        Choose file <input id="file" type="file" accept="image/*" />
-      </label>
+      <p id="camera-state">{`Camera: ${state}`}</p>
+      <input id="file" type="file" accept="image/*" aria-label="Choose file" />
     </main>
   );
 }
