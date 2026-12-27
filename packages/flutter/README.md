@@ -100,6 +100,7 @@ method the contract lists that `handlers` lacks, and for each handler the contra
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `call(method, [args])` | Calls a `web` method of the page and completes with its result. Calls wait until the page has loaded its bridge. |
 | `send(method, [args])` | Sends a `web` method to the page as a signal, without waiting. Its result and errors are dropped.                |
+| `navigate(path)`       | Moves the page to `path` with the web app's own router, once the page is ready.                                  |
 | `goBack()`             | Goes back in the web app's history.                                                                              |
 | `reload()`             | Reloads the page.                                                                                                |
 

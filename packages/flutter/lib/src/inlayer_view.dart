@@ -51,6 +51,10 @@ class InlayerController {
   void send(String method, [List<Object?> args = const []]) =>
       _state?._rpc.signal(method, args);
 
+  /// Moves the page to [path] with the web app's own router, once the page is ready. Does nothing
+  /// when no [InlayerView] uses this controller.
+  void navigate(String path) => _state?._rpc.signal('inlayer:navigate', [path]);
+
   /// Goes back in the web app's history.
   Future<void> goBack() async => _state?._channel?.invokeMethod<void>('goBack');
 

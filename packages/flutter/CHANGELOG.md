@@ -1,5 +1,7 @@
 ## Unreleased
 
+- `InlayerController.navigate(path)` moves the page with the web app's own router, as on React
+  Native and KMP.
 - Debug builds print a hint when a page loads and doesn't call `inlayer()` within 10 seconds.
 - `InlayerView(timeouts: {...})` sets a timeout per page method for the controller's calls;
   `Duration.zero` means no timeout.

@@ -62,7 +62,7 @@ package together.
 | Error code from a thrown error                             | Yes                | Yes     | Yes |
 | Timeout per method                                         | Yes                | Yes     | Yes |
 | Go back, with the Android back button and iOS swipe-back   | Yes                | Yes     | Yes |
-| `navigate(path)`                                           | Yes                | 1.0     | Yes |
+| `navigate(path)`                                           | Yes                | Yes     | Yes |
 | Reload                                                     | Yes                | Yes     | 1.0 |
 | Dev server URL in debug builds                             | Yes                | Yes     | 1.0 |
 | Debug check of handler names against `contract.json`       | No, types cover it | Yes     | 1.0 |

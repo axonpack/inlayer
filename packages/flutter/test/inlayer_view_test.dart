@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -88,5 +90,55 @@ void main() {
       (_) {},
     );
     expect(errors, ['renderer stopped']);
+  });
+
+  testWidgets('navigate sends the path to the page once it is ready', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final sent = <Object?>[];
+    late String channel;
+    messenger.setMockMethodCallHandler(SystemChannels.platform_views, (
+      call,
+    ) async {
+      if (call.method != 'create') return null;
+      final id = (call.arguments as Map)['id'];
+      channel = 'inlayer/view_$id';
+      messenger.setMockMethodCallHandler(MethodChannel(channel), (call) async {
+        if (call.method == 'send') {
+          sent.add(jsonDecode(call.arguments as String));
+        }
+        return null;
+      });
+      return id;
+    });
+    final controller = InlayerController();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: InlayerView(controller: controller),
+      ),
+    );
+    await tester.pump();
+    controller.navigate('/items/9');
+    expect(sent, isEmpty);
+    await messenger.handlePlatformMessage(
+      channel,
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('message', {
+          'text': '{"v":2,"ready":true}',
+          'origin': 'https://inlayer.localhost',
+          'mainFrame': true,
+        }),
+      ),
+      (_) {},
+    );
+    expect(sent, [
+      {
+        'v': 2,
+        'method': 'inlayer:navigate',
+        'args': ['/items/9'],
+      },
+    ]);
   });
 }
