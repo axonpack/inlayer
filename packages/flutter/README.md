@@ -123,8 +123,9 @@ page goes to the new one. When the page was built with another protocol version,
 - A load on the app's origin stays in the web view unless a rule says otherwise.
 - A load on any other origin opens in the system browser unless a rule says otherwise.
 - `InlayerTarget.native` stops the load and calls `onNativeRoute` with the path.
-- Rules see full page loads only. Client-side navigation inside the web app never reaches them, and
-  frames inside the page load on their own terms.
+- Rules see full page loads only. Client-side navigation inside the web app (Next's `Link`, React
+  Router) never reaches them, so for a path a rule owns, link with a plain `<a>`, call
+  `location.assign`, or add a bridge method. Frames inside the page load on their own terms.
 
 ### Camera and microphone
 

@@ -219,7 +219,7 @@ Thrown by `call` and `callJson`. `code` is `TIMEOUT`, `HANDLER_FAILED`, `UNKNOWN
 
 ### `RouteRule` and `RouteTarget`
 
-`RouteRule(match: Regex, target: RouteTarget)`. Rules apply to navigations of the main frame and are checked in order. The first rule whose `match` finds the path decides; for a URL off the app origin, `match` is tried on the full URL. With no matching rule, the app origin stays in the view (`Web`) and anything else opens in the system browser (`External`).
+`RouteRule(match: Regex, target: RouteTarget)`. Rules apply to navigations of the main frame and are checked in order. The first rule whose `match` finds the path decides; for a URL off the app origin, `match` is tried on the full URL. With no matching rule, the app origin stays in the view (`Web`) and anything else opens in the system browser (`External`). Rules see only full page loads: a client-side router navigation (Next's `Link`, React Router) never reaches them, so for a path a rule owns, link with a plain `<a>`, call `location.assign`, or add a bridge method.
 
 | `RouteTarget` | Where the navigation goes                          |
 | ------------- | -------------------------------------------------- |
