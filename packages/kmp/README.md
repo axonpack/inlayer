@@ -15,7 +15,7 @@ Every path resolves from the build's route table, including Next's `[id]`, `[...
 
 Set up the web app with [`@inlayer/web`](https://github.com/axonpack/inlayer/tree/main/packages/web). Its README covers installing it, the build config for Next.js and Vite, and calling the app from the page.
 
-The package isn't on Maven Central yet. Its coordinate will be `dev.axonpack:inlayer`.
+The library is on Maven Central as `dev.axonpack:inlayer`. Use the same version as `@inlayer/web` in the page.
 
 ## Setup
 
@@ -24,7 +24,7 @@ The package isn't on Maven Central yet. Its coordinate will be `dev.axonpack:inl
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.axonpack:inlayer:0.3.0")
+            implementation("dev.axonpack:inlayer:0.4.1")
         }
     }
 }
