@@ -33,7 +33,7 @@ public final class InlayerSchemeHandler: NSObject, WKURLSchemeHandler {
       return
     }
     let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? "/"
-    let (status, headers, body) = InlayerResponse.make(path: path, table: table, files: files)
+    let (status, headers, body) = InlayerResponse.make(path: path, table: table, files: files, range: task.request.value(forHTTPHeaderField: "Range"))
     let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
     task.didReceive(response)
     task.didReceive(body)

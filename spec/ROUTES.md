@@ -164,6 +164,7 @@ The TypeScript resolver is the reference. `native/ios` and `native/android` foll
 - `Content-Type` from the extension, except `.txt`, which is `text/x-component` (Next's router only
   accepts its payloads with that type). Unknown extensions get `application/octet-stream`.
 - `Cache-Control: no-cache` on every response.
+- iOS also answers a single `Range: bytes=…` request: 206 with `Content-Range`, 416 for a start past the end, and `Accept-Ranges: bytes` on every 200. WebKit needs this to play and seek video. (Android's file server already does.)
 - `Content-Security-Policy` from the table on every `.html` response.
 
 ## Back and the history list
