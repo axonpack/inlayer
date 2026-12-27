@@ -9,6 +9,7 @@ concurrency:
 
 jobs:
   web:
+    if: github.repository == 'axonpack/inlayer'
     name: Build, lint, types, tests
     runs-on: ubuntu-latest
     steps:
@@ -31,6 +32,7 @@ jobs:
         run: bun run check:variants
 
   android:
+    if: github.repository == 'axonpack/inlayer'
     name: Android core
     runs-on: ubuntu-latest
     steps:
@@ -43,6 +45,7 @@ jobs:
         run: ./gradlew testDebugUnitTest
 
   kmp:
+    if: github.repository == 'axonpack/inlayer'
     name: KMP library
     runs-on: ubuntu-latest
     steps:
@@ -57,6 +60,7 @@ jobs:
         run: ./gradlew :inlayer:checkAndroidMainAarMetadata spotlessCheck :inlayer:checkKotlinAbi :inlayer:testAndroidHostTest
 
   flutter:
+    if: github.repository == 'axonpack/inlayer'
     name: Flutter package
     runs-on: ubuntu-latest
     steps:

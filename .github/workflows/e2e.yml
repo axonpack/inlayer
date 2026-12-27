@@ -9,6 +9,7 @@ on:
 
 jobs:
   android:
+    if: github.repository == 'axonpack/inlayer'
     name: ${{ matrix.host }} on Android
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -47,6 +48,7 @@ jobs:
 
   # The core's instrumented tests (native/android/src/androidTest) on an emulator.
   android-core:
+    if: github.repository == 'axonpack/inlayer'
     name: Android core instrumented tests
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -74,6 +76,7 @@ jobs:
   # One macOS runner for all three hosts: hosted macOS runners are scarce, and three parallel jobs
   # often weren't picked up at all.
   ios:
+    if: github.repository == 'axonpack/inlayer'
     name: iOS
     # The React Native example (Expo 58) needs a newer Xcode than macos-15 has.
     runs-on: macos-26

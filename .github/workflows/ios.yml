@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   ios:
+    if: github.repository == 'axonpack/inlayer'
     name: iOS core
     runs-on: macos-15
     timeout-minutes: 20
@@ -24,6 +25,7 @@ jobs:
         run: swift test
 
   kmp:
+    if: github.repository == 'axonpack/inlayer'
     name: KMP iOS tests
     runs-on: macos-15
     timeout-minutes: 40
