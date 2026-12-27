@@ -5,6 +5,8 @@ or a plain static site) inside a Flutter app on iOS and Android. The files ship 
 are served from a fixed origin inside the app, with no local server. Every route resolves from the
 build's own output, and the page and Dart call each other through a typed bridge.
 
+Docs: [axonpack.dev/docs/inlayer/flutter](https://axonpack.dev/docs/inlayer/flutter/)
+
 Set up the web app with [`@inlayer/web`](https://github.com/axonpack/inlayer/tree/main/packages/web). Its README covers installing it, the build config for Next.js and Vite, and calling the app from the page.
 
 ## Requirements
