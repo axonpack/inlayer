@@ -1,7 +1,7 @@
 import { EVENT, NAVIGATE, PROTOCOL, TRANSPORT, WEB_ERROR } from "../consts/protocol.const.js";
 import type { AnyContract, Caller, Handlers } from "../types/contract.type.js";
 import { InlayerError } from "../utils/inlayer-error.util.js";
-import { createPeer } from "./peer.service.js";
+import { callerProxy, createPeer } from "./peer.service.js";
 import type { Peer } from "./peer.service.js";
 
 type Transport = { postMessage(text: string): void };
@@ -30,14 +30,10 @@ export type WebBridge<C extends AnyContract> = {
 let peer: Peer | undefined;
 
 /** Outside an app every call fails at once with `UNAVAILABLE`, and `$` twins do nothing. */
-const unavailable = new Proxy({} as Record<string, unknown>, {
-  get: (_, method) => {
-    if (typeof method !== "string" || method === "then") return undefined;
-    if (method.startsWith("$")) return () => {};
-    return () =>
-      Promise.reject(new InlayerError("UNAVAILABLE", "Not running inside an inlayer app"));
-  },
-});
+const unavailable = callerProxy(
+  () => Promise.reject(new InlayerError("UNAVAILABLE", "Not running inside an inlayer app")),
+  () => {},
+);
 
 function navigate(path: unknown) {
   if (typeof path !== "string" || !path.startsWith("/")) return;

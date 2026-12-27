@@ -114,20 +114,8 @@ export function createPeer(options: PeerOptions) {
     held.forEach(send);
   }
 
-  /** Calls the other side: `name` returns a promise, `$name` sends a signal. */
-  const caller = new Proxy({} as Record<string, (...args: unknown[]) => unknown>, {
-    get: (_, method) => {
-      if (typeof method !== "string" || method === "then") return undefined;
-      return method.startsWith("$")
-        ? (...args: unknown[]) => {
-            signal(method.slice(1), args);
-          }
-        : (...args: unknown[]) => call(method, args);
-    },
-  });
-
   return {
-    caller,
+    caller: callerProxy(call, signal),
     call,
     signal,
     receive,
@@ -139,4 +127,21 @@ export function createPeer(options: PeerOptions) {
       if (options.waitForReady && !queue) queue = [];
     },
   };
+}
+
+/** Calls the other side: `name(...)` calls and returns a promise, `$name(...)` sends a signal. */
+export function callerProxy(
+  call: (method: string, args: unknown[]) => Promise<unknown>,
+  signal: (method: string, args: unknown[]) => void,
+) {
+  return new Proxy({} as Record<string, (...args: unknown[]) => unknown>, {
+    get: (_, method) => {
+      if (typeof method !== "string" || method === "then") return undefined;
+      return method.startsWith("$")
+        ? (...args: unknown[]) => {
+            signal(method.slice(1), args);
+          }
+        : (...args: unknown[]) => call(method, args);
+    },
+  });
 }
