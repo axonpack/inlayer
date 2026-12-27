@@ -12,7 +12,7 @@ import java.net.URLDecoder
  * [intercept] from its web view client's `shouldInterceptRequest` and returns the result when it
  * isn't null. It works with any `WebView`, whoever created it.
  */
-class InlayerRequestInterceptor(private val files: InlayerFiles) {
+internal class InlayerRequestInterceptor(private val files: InlayerFiles) {
   private val table: RouteTable? by lazy {
     runCatching { parseRouteTable(read("/_inlayer/routes.json")!!.decodeToString()) }.getOrNull()
   }

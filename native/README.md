@@ -2,7 +2,7 @@
 
 The iOS and Android code every host shares. It has no framework in it: React Native, Flutter and
 Kotlin Multiplatform hosts each compile these sources into their own library and call them from
-their web view.
+their web view. The Kotlin classes are `internal`, so they stay out of each host's public API.
 
 | Piece                            | iOS (`ios/`, a Swift package)                                                               | Android (`android/`, an Android library)                                            |
 | -------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |

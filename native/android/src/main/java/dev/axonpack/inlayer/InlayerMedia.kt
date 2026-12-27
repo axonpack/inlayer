@@ -10,16 +10,16 @@ import android.webkit.PermissionRequest
  * `PROMPT` asks for missing runtime permissions and then grants what the user allowed, and `GRANT`
  * grants only what the app already holds, with no prompt.
  */
-enum class InlayerMediaPolicy { DENY, PROMPT, GRANT }
+internal enum class InlayerMediaPolicy { DENY, PROMPT, GRANT }
 
 /** The web resources to grant, and the runtime permissions to ask for first. */
-data class InlayerMediaDecision(val grant: List<String>, val ask: List<String>)
+internal data class InlayerMediaDecision(val grant: List<String>, val ask: List<String>)
 
 /**
  * Answers `getUserMedia` for the app's own origin only. A frame on another origin is denied.
  * Android doesn't say which frame asked, so a same-origin frame counts as the page.
  */
-object InlayerMedia {
+internal object InlayerMedia {
   private val permissions = mapOf(
     PermissionRequest.RESOURCE_VIDEO_CAPTURE to Manifest.permission.CAMERA,
     PermissionRequest.RESOURCE_AUDIO_CAPTURE to Manifest.permission.RECORD_AUDIO,

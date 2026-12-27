@@ -10,6 +10,7 @@ import { createBridge, wire } from "../services/bridge.service";
 import type { InlayerViewProps, InlayerViewRef } from "../types/inlayer-view.type";
 import { routeTarget } from "../utils/route-target.util";
 import VendoredWebView from "../webview/WebView";
+import type { WebViewProps } from "../webview/WebView";
 import type { WebViewMessageEvent } from "../webview/WebViewTypes";
 
 declare const __DEV__: boolean;
@@ -19,7 +20,7 @@ type WebViewHandle = { goBack(): void; reload(): void; injectJavaScript(script: 
 // The platform files (`WebView.ios.tsx`, `WebView.android.tsx`) forward a ref; the fallback the
 // type checker sees doesn't declare one.
 const WebView = VendoredWebView as unknown as ComponentType<
-  InlayerViewProps & Record<string, unknown> & { ref?: Ref<WebViewHandle> }
+  WebViewProps & { ref?: Ref<WebViewHandle> }
 >;
 
 /** Shows the bundled web app (or a dev server) and connects it to the app through `bridge`. */
@@ -143,13 +144,11 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
       }}
       onShouldStartLoadWithRequest={(request) => {
         // Frames inside the page (embeds, ads) load on their own terms.
-        if (request.isTopFrame === false)
-          return props.onShouldStartLoadWithRequest?.(request) ?? true;
+        if (request.isTopFrame === false) return true;
         const { target, path: to } = routeTarget(request.url, origin, routes);
         if (target === "native") onNativeRoute?.(to);
         if (target === "external") Linking.openURL(request.url).catch(() => {});
-        if (target !== "web") return false;
-        return props.onShouldStartLoadWithRequest?.(request) ?? true;
+        return target === "web";
       }}
     />
   );

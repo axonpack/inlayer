@@ -15,9 +15,9 @@ import org.json.JSONObject
  * the main frame, always before that document's messages: reset the ready queue there.
  */
 /** Where a message came from: its frame's origin, and whether that frame is the main one. */
-data class InlayerSender(val origin: String, val isMainFrame: Boolean)
+internal data class InlayerSender(val origin: String, val isMainFrame: Boolean)
 
-class InlayerBridge(
+internal class InlayerBridge(
   private val webView: WebView,
   private val origin: String = InlayerRequestInterceptor.ORIGIN,
   private val onLoad: () -> Unit = {},

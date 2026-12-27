@@ -159,8 +159,14 @@ or in `useMemo`, and pass it to one `InlayerView`.
 
 ### `InlayerView` props
 
-`InlayerView` takes the web view props (the same as react-native-webview's) except `source`,
-`originWhitelist` and `mediaCapturePermissionGrantType`, plus:
+`InlayerView` passes these web view props through, with the same meaning as in react-native-webview:
+`style`, `containerStyle`, `testID`, `onLoadStart`, `onLoadEnd`, `onLoadProgress`, `onError`,
+`onHttpError`, `injectedJavaScriptBeforeContentLoaded`, `onMessage`, `webviewDebuggingEnabled`,
+`bounces`, `pullToRefreshEnabled`, `allowsBackForwardNavigationGestures`, `textZoom`,
+`keyboardDisplayRequiresUserAction`, `onRenderProcessGone`, `onContentProcessDidTerminate` and
+`onNavigationStateChange` (use its `canGoBack` for a Back button of your own).
+Other web view props aren't accepted, because they would get around the routing or the bridge. Its
+own props are:
 
 | Prop            | Type                                                           | What it does                                                                                             |
 | --------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
