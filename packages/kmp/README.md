@@ -20,7 +20,7 @@ The package isn't on Maven Central yet. Its coordinate will be `dev.axonpack:inl
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.axonpack:inlayer:0.1.0")
+            implementation("dev.axonpack:inlayer:0.3.0")
         }
     }
 }
