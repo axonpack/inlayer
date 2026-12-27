@@ -759,6 +759,7 @@ RCTAutoInsetsProtocol>
       NSMutableDictionary<NSString *, id> *event = [self baseEvent];
       [event addEntriesFromDictionary: @{@"data": message.body}];
       [event addEntriesFromDictionary: @{@"url": message.frameInfo.request.URL.absoluteString}];
+      [event addEntriesFromDictionary: @{@"mainFrame": @(message.frameInfo.isMainFrame)}];
       _onMessage(event);
     }
   }

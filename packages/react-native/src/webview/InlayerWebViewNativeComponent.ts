@@ -23,6 +23,7 @@ export type WebViewMessageEvent = Readonly<{
   canGoForward: boolean;
   lockIdentifier: CodegenTypes.Double;
   data: string;
+  mainFrame: boolean;
 }>;
 export type WebViewOpenWindowEvent = Readonly<{
   targetUrl: string;

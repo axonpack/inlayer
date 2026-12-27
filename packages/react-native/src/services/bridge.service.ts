@@ -77,10 +77,8 @@ export function wire(
   found.target.send = send;
   found.target.origin = origin;
   return {
-    receive: (text: string, url: string) =>
-      // The vendored web view only reports the sending page's URL, so a frame inside the page that
-      // reaches the channel directly counts as the main frame.
-      found.peer.receive(text, { origin: originOf(url), mainFrame: true }),
+    receive: (text: string, url: string, mainFrame: boolean) =>
+      found.peer.receive(text, { origin: originOf(url), mainFrame }),
     reset: found.peer.reset,
     /** The view went away: sent calls fail, and new ones wait for the next view. */
     detach: found.peer.detach,
