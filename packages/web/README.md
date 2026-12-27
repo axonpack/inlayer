@@ -314,15 +314,15 @@ origins your API must allow" in `spec/ROUTES.md`.
 inlayer build <next|spa|static> [--out <dir>] [--csp <policy>] [--contract <file>] [--skip-build]
 ```
 
-| Option         | Default                     | What it does                                                         |
-| -------------- | --------------------------- | -------------------------------------------------------------------- |
-| `next`         |                             | Runs `next build`, then builds the route table from Next's manifest  |
-| `spa`          |                             | Runs `npm run build`; unknown paths get `index.html`                 |
-| `static`       |                             | Runs `npm run build`; unknown paths get `404.html`                   |
-| `--out`        | `out` for next, else `dist` | The export folder                                                    |
-| `--csp`        | the policy below            | The Content Security Policy sent with every HTML page                |
-| `--contract`   |                             | Writes `_inlayer/contract.json` with the method names from this file |
-| `--skip-build` |                             | Uses the export already on disk                                      |
+| Option         | Default                     | What it does                                                                              |
+| -------------- | --------------------------- | ----------------------------------------------------------------------------------------- |
+| `next`         |                             | Runs `next build`, then builds the route table from Next's manifest                       |
+| `spa`          |                             | Runs `npm run build`; unknown paths get `index.html`                                      |
+| `static`       |                             | Runs `npm run build` if `package.json` has a `build` script; unknown paths get `404.html` |
+| `--out`        | `out` for next, else `dist` | The export folder                                                                         |
+| `--csp`        | the policy below            | The Content Security Policy sent with every HTML page                                     |
+| `--contract`   |                             | Writes `_inlayer/contract.json` with the method names from this file                      |
+| `--skip-build` |                             | Uses the export already on disk                                                           |
 
 It writes `_inlayer/routes.json` into the export. It exits with 1 when the export is missing or a
 dynamic page wasn't exported, and with 2 on bad usage.
