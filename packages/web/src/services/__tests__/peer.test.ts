@@ -85,6 +85,17 @@ describe("calling", () => {
     await expect((pair().peer.caller as any).slow()).rejects.toMatchObject({ code: "TIMEOUT" });
   });
 
+  it("uses the default timeout for a method whose timeouts entry is undefined or inherited", async () => {
+    const peer = createPeer({
+      handlers: {},
+      send: () => {},
+      timeoutMs: 50,
+      timeouts: { slow: undefined },
+    });
+    await expect(peer.call("slow", [])).rejects.toMatchObject({ code: "TIMEOUT" });
+    await expect(peer.call("toString", [])).rejects.toMatchObject({ code: "TIMEOUT" });
+  });
+
   it("sends the $ twin of any method as a signal: the plain name, no id, and nothing back", () => {
     const { peer, last } = pair();
     expect((peer.caller as any).$getUser("1")).toBeUndefined();
@@ -119,6 +130,17 @@ describe("calling", () => {
     await host.receive(JSON.stringify({ v: 2, ready: true }));
     vi.advanceTimersByTime(10_000);
     expect(onNoReady).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
+
+  it("stops the no-ready hint when the view goes away", () => {
+    vi.useFakeTimers();
+    const onNoReady = vi.fn();
+    const host = createPeer({ handlers: {}, send: () => {}, waitForReady: true, onNoReady });
+    host.reset();
+    host.detach();
+    vi.advanceTimersByTime(10_000);
+    expect(onNoReady).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
 });

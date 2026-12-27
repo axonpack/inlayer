@@ -7,6 +7,7 @@ Calls between the page and the app, following `spec/RPC.md`.
 - [x] A signal from the page (`$track` on the page side) runs the `track` handler and drops its result; handler names never start with `$`
 - [x] Calls and signals to the page wait for the page's `ready`, then go out in order
 - [x] Calls time out after 30 seconds by default. A call the page already got fails at once with `TIMEOUT` when the page reloads; a queued call goes to the new page
+- [x] When the view leaves the composition, `detach()` fails the calls the page already got (`The view was closed`), and later calls and sends queue for the next view
 - [x] `timeouts` sets a timeout per page method; `Duration.ZERO` means none. Adding it changed the `Bridge` constructor's JVM signature, so Java and Kotlin code compiled against 0.4 has to be recompiled (fine before 1.0)
 - [x] Only the main frame on the app origin may call; frames inside the page get `FORBIDDEN`
 - [x] The page's uncaught errors reach `onWebError`

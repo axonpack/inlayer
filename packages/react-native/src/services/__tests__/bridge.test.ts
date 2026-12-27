@@ -50,6 +50,20 @@ describe("the app's side of the bridge", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("holds calls for a view that comes back until its page is ready", async () => {
+    const { bridge, link, sent } = setup();
+    await link.receive(ready, `${origin}/`);
+    const first = bridge.web.cartCount();
+    expect(sent).toHaveLength(1);
+    link.detach();
+    await expect(first).rejects.toMatchObject({ code: "TIMEOUT", message: "The view was closed" });
+    const again = wire(bridge, origin, (text) => sent.push(JSON.parse(text)));
+    bridge.web.cartCount().catch(() => {});
+    expect(sent).toHaveLength(1);
+    await again.receive(ready, `${origin}/`);
+    expect(sent).toHaveLength(2);
+  });
+
   it("refuses calls from another origin", async () => {
     const { link, sent } = setup();
     await link.receive(

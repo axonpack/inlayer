@@ -8,6 +8,7 @@ import { BUILD_ENV } from "./consts/build.const.js";
 import { CONTRACT_FILE, DEFAULT_CSP, PLACEHOLDER, ROUTE_TABLE_FILE } from "./consts/route.const.js";
 import type { RouteTable } from "./types/route.type.js";
 import { buildRouteTable } from "./utils/build-route-table.util.js";
+import { hasBuildScript } from "./utils/has-build-script.util.js";
 import { readContract } from "./utils/read-contract.util.js";
 
 const USAGE =
@@ -43,7 +44,12 @@ function main(argv: string[]): number {
   const { values } = parsed;
   const cwd = process.cwd();
 
-  if (!values["skip-build"]) {
+  // A plain static site often has no build step at all.
+  const nothingToBuild = adapter === "static" && !hasBuildScript(cwd);
+  if (nothingToBuild && !values["skip-build"]) {
+    console.log("No build script in package.json, so nothing was built; using the files on disk.");
+  }
+  if (!values["skip-build"] && !nothingToBuild) {
     const [cmd, ...args] = adapter === "next" ? ["npx", "next", "build"] : ["npm", "run", "build"];
     const env = { ...process.env, [BUILD_ENV]: "1" };
     const run = spawnSync(cmd!, args, { cwd, stdio: "inherit", env });

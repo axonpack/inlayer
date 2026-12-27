@@ -74,7 +74,9 @@ from the main thread.
 
 `BridgeException(code: String, message: String)`, an `Exception` with `code`. A call fails with it
 when the page answers with an error, when no answer arrives in time (`TIMEOUT`), or when the page
-reloads after it got the call (`TIMEOUT`, `The page reloaded`). The code is one of `UNKNOWN_METHOD`,
+reloads after it got the call (`TIMEOUT`, `The page reloaded`), or when the `InlayerView` goes away
+after the page got it (`TIMEOUT`, `The view was closed`; calls and sends still queued go to the next
+view that uses the bridge). The code is one of `UNKNOWN_METHOD`,
 `FORBIDDEN`, `HANDLER_FAILED`, `VERSION`, `TIMEOUT`, `UNAVAILABLE`, or the page's own uppercase
 code. A handler that throws a `BridgeException` with an uppercase code that isn't one of those sends
 that code to the page; any other exception becomes `HANDLER_FAILED`.

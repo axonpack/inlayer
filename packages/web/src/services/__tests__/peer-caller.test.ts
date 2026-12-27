@@ -12,6 +12,7 @@ type Step = {
   message?: Record<string, unknown>;
   advance?: number;
   load?: boolean;
+  detach?: boolean;
 };
 type Case = {
   name: string;
@@ -65,6 +66,7 @@ describe.each([
         await peer.receive(JSON.stringify({ ...step.message, id: ids[step.reply] }), from);
       else if (step.advance !== undefined) await vi.advanceTimersByTimeAsync(step.advance);
       else if (step.load) peer.reset();
+      else if (step.detach) peer.detach();
       await vi.advanceTimersByTimeAsync(0);
     }
 

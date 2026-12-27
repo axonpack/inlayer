@@ -94,6 +94,13 @@ class BridgeCallTest {
                         "load" in step -> {
                             receive(Bridge.LOAD_MARKER)
                         }
+
+                        "detach" in step -> {
+                            // The next view connects its own transport; here it's the same recorder.
+                            val transport = host.transport
+                            host.detach()
+                            host.transport = transport
+                        }
                     }
                     runCurrent()
                 }

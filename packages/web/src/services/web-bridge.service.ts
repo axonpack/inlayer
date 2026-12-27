@@ -1,7 +1,9 @@
 import { EVENT, NAVIGATE, PROTOCOL, TRANSPORT, WEB_ERROR } from "../consts/protocol.const.js";
 import type { AnyContract, Caller, Handlers } from "../types/contract.type.js";
 import { InlayerError } from "../utils/inlayer-error.util.js";
-import { callerProxy, createPeer, mismatchMessage } from "./peer.service.js";
+import { callerProxy } from "../utils/caller-proxy.util.js";
+import { mismatchMessage } from "../utils/protocol-message.util.js";
+import { createPeer } from "./peer.service.js";
 import type { Peer } from "./peer.service.js";
 
 type Transport = { postMessage(text: string): void };
@@ -18,6 +20,11 @@ export type InlayerOptions<C extends AnyContract> = {
   timeoutMs?: number;
   /** Per-method timeouts in ms that override `timeoutMs`, such as `{ pickPhoto: 0 }`. `0` means no timeout. Set by the first call too. */
   timeouts?: { [K in keyof C["native"]]?: number };
+  /**
+   * Moves the page when the app calls `navigate(path)`, for a router other than Next's, such as
+   * `(path) => router.push(path)`. Without it, Next's router is used, or else the page loads `path`.
+   */
+  navigate?: (path: string) => void;
 };
 
 export type WebBridge<C extends AnyContract> = {
@@ -35,9 +42,10 @@ const unavailable = callerProxy(
   () => {},
 );
 
-function navigate(path: unknown) {
+function navigate(path: unknown, custom?: (path: string) => void) {
   // A path on this origin only: `//host` and `/\host` would leave it.
   if (typeof path !== "string" || !/^\/(?![/\\])/.test(path)) return;
+  if (custom) return custom(path);
   const router = (window as unknown as { next?: { router?: { push(href: string): void } } }).next
     ?.router;
   if (router) router.push(path);
@@ -78,7 +86,7 @@ export function inlayer<C extends AnyContract>(options: InlayerOptions<C>): WebB
   peer ??= install(host, options as InlayerOptions<AnyContract>);
   peer.setHandlers({
     ...(options.web as Record<string, (...args: any[]) => unknown>),
-    [NAVIGATE]: navigate,
+    [NAVIGATE]: (path: unknown) => navigate(path, options.navigate),
   });
   return { native: peer.caller as unknown as Caller<C["native"]>, available: true };
 }

@@ -8,6 +8,7 @@ Calls between the page and the app, over the protocol in `spec/RPC.md`.
 - [x] Only own keys of `native` can be called
 - [x] Only the main frame on the app's origin can call; anything else gets `FORBIDDEN`
 - [x] Every message carries a protocol version; a mismatch gets `VERSION`
+- [x] An unmounted view fails the calls its page already got (`The view was closed`); later calls queue for the next view that uses the bridge
 - [x] Calls time out after 30 seconds by default; `timeouts` sets one per method, and `0` means none
 - [x] The page's uncaught errors and rejections reach `onWebError`
 - [x] Debug builds warn when a page sends no `ready` within 10 seconds of loading

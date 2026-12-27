@@ -63,6 +63,17 @@ describe("inside an app", () => {
     expect(assign).toHaveBeenCalledWith("/items/9");
   });
 
+  it("hands navigate to the page's own router when it passes one", async () => {
+    const push = vi.fn();
+    inlayer<Bridge>({ web: { cartCount: async () => 3, refresh }, navigate: push });
+    assign.mockClear();
+    fromHost({ v: 2, method: "inlayer:navigate", args: ["/cart"] });
+    await tick();
+    expect(push).toHaveBeenCalledWith("/cart");
+    expect(assign).not.toHaveBeenCalled();
+    inlayer<Bridge>({ web: { cartCount: async () => 3, refresh } });
+  });
+
   it("ignores a navigate that would leave the origin", async () => {
     assign.mockClear();
     for (const path of ["//evil.example/x", "/\\evil.example", "https://evil.example", "items"])

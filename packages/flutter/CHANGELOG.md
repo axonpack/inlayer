@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Disposing an `InlayerView` fails its open calls at once with `TIMEOUT` (`The view was closed`)
+  instead of leaving them until their timeout, and stops the debug no-ready hint.
 - Android: the page can't load `content://` URLs (`allowContentAccess` is off, as `file://`
   already was). Files picked from a file input still reach the page.
 - Android: a file input that takes images or videos offers the camera next to the file picker, and

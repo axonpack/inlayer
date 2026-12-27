@@ -104,6 +104,11 @@ class BridgeReceiveTest {
             page("""{"v":2,"ready":true}""")
             advanceTimeBy(10_001)
             assertEquals(1, hints)
+            // A closed view doesn't hint later.
+            page(Bridge.LOAD_MARKER)
+            bridge.detach()
+            advanceTimeBy(10_001)
+            assertEquals(1, hints)
         }
 
     private fun call(

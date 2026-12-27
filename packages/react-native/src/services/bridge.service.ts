@@ -72,6 +72,8 @@ export function wire(
 ) {
   const found = wiring.get(bridge);
   if (!found) throw new Error("Pass a bridge made with createBridge");
+  // A view that comes back starts on a page that isn't ready yet.
+  found.peer.detach();
   found.target.send = send;
   found.target.origin = origin;
   return {
@@ -80,6 +82,8 @@ export function wire(
       // reaches the channel directly counts as the main frame.
       found.peer.receive(text, { origin: originOf(url), mainFrame: true }),
     reset: found.peer.reset,
+    /** The view went away: sent calls fail, and new ones wait for the next view. */
+    detach: found.peer.detach,
     /** Reports something the view did on its own, such as a reload, to `onWebError`. */
     report: (message: string) => found.onWebError?.({ message }),
     navigate: (path: string) => found.peer.signal(NAVIGATE, [path]),

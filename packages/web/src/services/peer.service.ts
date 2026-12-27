@@ -1,5 +1,6 @@
 import { DEFAULT_TIMEOUT_MS, PROTOCOL } from "../consts/protocol.const.js";
 import type { ErrorCode, Message, Sender } from "../types/message.type.js";
+import { callerProxy } from "../utils/caller-proxy.util.js";
 import { InlayerError } from "../utils/inlayer-error.util.js";
 
 type Fn = (...args: any[]) => unknown;
@@ -51,10 +52,9 @@ export function createPeer(options: PeerOptions) {
   const call = (method: string, args: unknown[]) =>
     new Promise<unknown>((resolve, reject) => {
       const id = String(++lastId);
-      const ms =
-        options.timeouts && Object.hasOwn(options.timeouts, method)
-          ? options.timeouts[method]!
-          : timeoutMs;
+      // Own keys only (a method named `toString` gets the default), and `undefined` means the default too.
+      const own = options.timeouts && Object.hasOwn(options.timeouts, method);
+      const ms = (own ? options.timeouts![method] : undefined) ?? timeoutMs;
       const timer =
         ms > 0
           ? setTimeout(() => {
@@ -154,17 +154,28 @@ export function createPeer(options: PeerOptions) {
      * already sent to the old document fail at once with `TIMEOUT`; queued ones go to the new one.
      */
     reset: () => {
-      if (!options.waitForReady) return;
-      queue ??= [];
-      reported = false;
-      if (options.onNoReady) {
-        clearTimeout(noReady);
-        noReady = setTimeout(options.onNoReady, NO_READY_MS);
-      }
-      for (const call of pending.values())
-        if (call.sent) call.reject(new InlayerError("TIMEOUT", "The page reloaded"));
+      if (!close("The page reloaded")) return;
+      if (options.onNoReady) noReady = setTimeout(options.onNoReady, NO_READY_MS);
+    },
+    /**
+     * Host only: the view went away. Calls already sent fail at once with `TIMEOUT`; queued calls
+     * and signals wait for the next view's page.
+     */
+    detach: () => {
+      close("The view was closed");
     },
   };
+
+  /** Holds messages until the next `ready` and fails the calls already sent. False on the page. */
+  function close(reason: string) {
+    if (!options.waitForReady) return false;
+    queue ??= [];
+    reported = false;
+    clearTimeout(noReady);
+    for (const call of pending.values())
+      if (call.sent) call.reject(new InlayerError("TIMEOUT", reason));
+    return true;
+  }
 }
 
 const RESERVED = new Set<unknown>([
@@ -181,30 +192,3 @@ const isAppCode = (code: unknown): code is string =>
   typeof code === "string" && /^[A-Z][A-Z0-9_]*$/.test(code) && !RESERVED.has(code);
 
 const NO_READY_MS = 10_000;
-
-/** What a host logs in debug builds when a page loaded and never called `inlayer()` (`spec/RPC.md`). */
-export const NO_READY_MESSAGE =
-  "inlayer: the page loaded 10 seconds ago and never called inlayer(), so calls to it wait. Call inlayer() in code that every page loads, such as the root layout.";
-
-/** What each side reports once when the other speaks another protocol version (`spec/RPC.md`, "Versions"). */
-export function mismatchMessage(other: "page" | "app", version: number) {
-  const self = other === "page" ? "app" : "page";
-  return `Protocol mismatch: the ${other} speaks ${version} and the ${self} speaks ${PROTOCOL}. Use the same inlayer version for @inlayer/web and the app's inlayer package.`;
-}
-
-/** Calls the other side: `name(...)` calls and returns a promise, `$name(...)` sends a signal. */
-export function callerProxy(
-  call: (method: string, args: unknown[]) => Promise<unknown>,
-  signal: (method: string, args: unknown[]) => void,
-) {
-  return new Proxy({} as Record<string, (...args: unknown[]) => unknown>, {
-    get: (_, method) => {
-      if (typeof method !== "string" || method === "then") return undefined;
-      return method.startsWith("$")
-        ? (...args: unknown[]) => {
-            signal(method.slice(1), args);
-          }
-        : (...args: unknown[]) => call(method, args);
-    },
-  });
-}

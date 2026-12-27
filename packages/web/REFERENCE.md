@@ -33,6 +33,11 @@ calls do nothing.
 | `web`       | the contract's `web` handlers | The methods the app can call on the page. A missing or extra one is a type error.          |
 | `timeoutMs` | `number`                      | How long a call to the app waits before `TIMEOUT`. Default 30000.                          |
 | `timeouts`  | `{ [method]?: number }`       | Per-method timeouts in ms, keyed by the contract's `native` methods. `0` means no timeout. |
+| `navigate`  | `(path: string) => void`      | Moves the page when the app navigates, for a router other than Next's. See below.          |
+
+When the app calls `navigate(path)` (or changes the view's path), the page uses `navigate` if a call
+to `inlayer` passed one, then Next's router, then `location.assign(path)`, which reloads the page. A
+path that doesn't start with a single `/` is ignored. The latest call to `inlayer` decides.
 
 ### `WebBridge<C>`
 
@@ -101,15 +106,15 @@ left alone.
 inlayer build <next|spa|static> [--out <dir>] [--csp <policy>] [--contract <file>] [--skip-build]
 ```
 
-| Option         | Default                     | What it does                                                                                      |
-| -------------- | --------------------------- | ------------------------------------------------------------------------------------------------- |
-| `next`         |                             | Runs `next build` with `INLAYER=1`, then builds the route table from `.next/routes-manifest.json` |
-| `spa`          |                             | Runs `npm run build` with `INLAYER=1`; unknown paths get `index.html`                             |
-| `static`       |                             | Runs `npm run build` with `INLAYER=1`; unknown paths get `404.html`                               |
-| `--out`        | `out` for next, else `dist` | The export folder                                                                                 |
-| `--csp`        | the policy in the README    | The Content Security Policy sent with every HTML page                                             |
-| `--contract`   |                             | Writes `_inlayer/contract.json` with the method names from this file                              |
-| `--skip-build` |                             | Uses the export already on disk                                                                   |
+| Option         | Default                     | What it does                                                                                                 |
+| -------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `next`         |                             | Runs `next build` with `INLAYER=1`, then builds the route table from `.next/routes-manifest.json`            |
+| `spa`          |                             | Runs `npm run build` with `INLAYER=1`; unknown paths get `index.html`                                        |
+| `static`       |                             | Runs `npm run build` with `INLAYER=1` when `package.json` has a `build` script; unknown paths get `404.html` |
+| `--out`        | `out` for next, else `dist` | The export folder                                                                                            |
+| `--csp`        | the policy in the README    | The Content Security Policy sent with every HTML page                                                        |
+| `--contract`   |                             | Writes `_inlayer/contract.json` with the method names from this file                                         |
+| `--skip-build` |                             | Uses the export already on disk                                                                              |
 
 Output lines:
 

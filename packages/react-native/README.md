@@ -158,7 +158,8 @@ sends without waiting and returns `void`, and the page can do the same with the 
 `$track("open")` runs your `track` handler and drops the result. Calls through `bridge.web` made
 before the page has loaded wait for it. When the page reloads, a call it already got fails at once
 with `TIMEOUT` and the message `The page reloaded`, and a call still waiting to go out goes to the
-new page. In debug builds, when a page loads and doesn't call `inlayer()` within 10 seconds, the app
+new page. When the `InlayerView` unmounts, calls the page already got fail with `TIMEOUT` and `The
+view was closed`, and later calls wait for the next `InlayerView` that uses the bridge. In debug builds, when a page loads and doesn't call `inlayer()` within 10 seconds, the app
 logs a warning that starts with `inlayer: the page loaded 10 seconds ago and never called inlayer()`.
 
 ### `createBridge(options)`
@@ -193,6 +194,9 @@ own props are:
 | `onNativeRoute` | `(path) => void`                                               | Called when a `native` rule matches.                                                                     |
 | `devServerUrl`  | `string`                                                       | In development builds, loads a dev server instead of the bundle, for example `http://localhost:3000`.    |
 | `media`         | `"deny" \| "prompt" \| "grant"`                                | How the page's camera and microphone requests are answered. Default `prompt`.                            |
+
+`bridge` and `devServerUrl` are read once, when the view mounts. A debug build warns when `bridge`
+changes; give the view a new `key` to switch bridges.
 
 `media` answers `getUserMedia` for the app origin only (on iOS, the main frame only). `deny` refuses
 every request. `prompt` lets the system ask for a permission the app doesn't hold yet, then grants it

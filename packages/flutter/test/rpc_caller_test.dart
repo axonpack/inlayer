@@ -62,6 +62,8 @@ void main() {
               async.elapse(Duration(milliseconds: ms));
             } else if (step['load'] == true) {
               rpc.pageStarted();
+            } else if (step['detach'] == true) {
+              rpc.detach();
             }
             async.flushMicrotasks();
           }

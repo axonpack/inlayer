@@ -34,7 +34,8 @@ Shows the bundled web app and connects it to `bridge`. It forwards a ref of type
 | `textZoom`                                                               | `number`                        | Android text zoom in percent.                                                                       |
 | `keyboardDisplayRequiresUserAction`                                      | `boolean`                       | Whether the page needs a tap before it can open the keyboard.                                       |
 
-No other web view prop is accepted: the rest would bypass routing or the bridge.
+No other web view prop is accepted: the rest would bypass routing or the bridge. `bridge` and
+`devServerUrl` are read once, on mount; a debug build warns when `bridge` changes.
 
 ### `InlayerViewRef`
 
@@ -95,7 +96,9 @@ code), and the `InlayerContract`, `Handlers` and `Caller` types.
 
 A call rejects with an `InlayerError` whose `code` is one of `UNKNOWN_METHOD`, `FORBIDDEN`,
 `HANDLER_FAILED`, `VERSION`, `TIMEOUT` or a handler's own uppercase code. See `@inlayer/web`'s
-`REFERENCE.md` for when each is used. `UNAVAILABLE` isn't raised by the host.
+`REFERENCE.md` for when each is used. `UNAVAILABLE` isn't raised by the host. Calls the page already
+got fail with `TIMEOUT` and `The page reloaded` when it reloads, and with `The view was closed` when
+the `InlayerView` unmounts. Calls still queued wait for the next page or view.
 
 ## Config plugin
 

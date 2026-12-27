@@ -48,6 +48,25 @@
       "settled": [{ "code": "TIMEOUT" }, null]
     },
     {
+      "name": "closing the view fails calls already sent and keeps queued ones for the next view",
+      "host": true,
+      "steps": [
+        { "receive": "{\"v\":2,\"ready\":true}" },
+        { "call": "a", "args": [] },
+        { "detach": true },
+        { "call": "b", "args": [] },
+        { "signal": "track", "args": [] },
+        { "load": true },
+        { "receive": "{\"v\":2,\"ready\":true}" }
+      ],
+      "sent": [
+        { "v": 2, "id": "#0", "method": "a", "args": [] },
+        { "v": 2, "id": "#1", "method": "b", "args": [] },
+        { "v": 2, "method": "track", "args": [] }
+      ],
+      "settled": [{ "code": "TIMEOUT" }, null]
+    },
+    {
       "name": "a signal has no id and never settles",
       "steps": [
         { "receive": "{\"v\":2,\"ready\":true}" },
