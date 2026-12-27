@@ -31,7 +31,7 @@ class BridgeCallTest {
             page("""{"v":1,"ready":true}""")
             assertEquals(
                 listOf(
-                    """{"v":1,"method":"${'$'}showBanner","args":["hi"]}""",
+                    """{"v":1,"method":"showBanner","args":["hi"]}""",
                     """{"v":1,"id":"1","method":"cartCount","args":[]}""",
                 ),
                 sent,

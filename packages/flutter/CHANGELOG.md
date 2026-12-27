@@ -1,7 +1,9 @@
-## Unreleased
+## 0.3.0
 
-- Breaking: handlers use plain names only, and a `$name` signal from the page runs the `name` handler
-  and drops its result. `InlayerController.send(method, args)` sends any page method without
+- Breaking: signals no longer carry `$` on the wire. A message with no `id` is a signal, and the
+  method name is always plain. Upgrade the page's `@inlayer/web` to 0.3.0 together with this package.
+- Breaking: handlers use plain names only, and a signal from the page (`bridge.native.$track()`)
+  runs the `track` handler and drops its result. `InlayerController.send(method, args)` sends any page method without
   waiting; `call` no longer takes `$` names. Migration: rename `$` handlers to their plain name and
   replace `call(r'$name')` with `send('name')`.
 - `media` on `InlayerView` (`deny`, `prompt` or `grant`) answers the page's camera and microphone

@@ -77,10 +77,10 @@ describe("calling", () => {
     await expect((pair().peer.caller as any).slow()).rejects.toMatchObject({ code: "TIMEOUT" });
   });
 
-  it("sends the $ twin of any method as a signal with no id and returns nothing", () => {
+  it("sends the $ twin of any method as a signal: the plain name, no id, and nothing back", () => {
     const { peer, last } = pair();
     expect((peer.caller as any).$getUser("1")).toBeUndefined();
-    expect(last()).toEqual({ v: 1, method: "$getUser", args: ["1"] });
+    expect(last()).toEqual({ v: 1, method: "getUser", args: ["1"] });
   });
 
   it("holds the host's messages until the page is ready, and again after a new page starts", async () => {
@@ -90,7 +90,7 @@ describe("calling", () => {
     host.signal("b", []);
     expect(send).not.toHaveBeenCalled();
     await host.receive(JSON.stringify({ v: 1, ready: true }));
-    expect(send.mock.calls.map(([text]) => JSON.parse(text).method)).toEqual(["$a", "$b"]);
+    expect(send.mock.calls.map(([text]) => JSON.parse(text).method)).toEqual(["a", "b"]);
     host.reset();
     host.signal("c", []);
     expect(send).toHaveBeenCalledTimes(2);

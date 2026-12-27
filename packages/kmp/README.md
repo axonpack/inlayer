@@ -20,7 +20,7 @@ The package isn't on Maven Central yet. Its coordinate will be `dev.axonpack:inl
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.axonpack:inlayer:0.1.0")
+            implementation("dev.axonpack:inlayer:0.3.0")
         }
     }
 }
@@ -110,7 +110,7 @@ On iOS, add `NSCameraUsageDescription` and `NSMicrophoneUsageDescription` to you
 
 The page uses `@inlayer/web` to call the app and to answer the app's calls. Kotlin and the page agree on method names and on JSON-shaped arguments and results. Kotlin converts them with kotlinx.serialization, so use `@Serializable` classes for anything that isn't a primitive, list or map.
 
-Every method can be called two ways. `call` waits for one value or one error. `send` sends the same method without waiting (a `$` signal), and it never gets an answer. The page can do the same: its `$track(...)` runs the `track` handler and drops the result. Handler names never start with `$`.
+Every method can be called two ways. `call` waits for one value or one error. `send` sends the same method as a signal, without waiting, and it never gets an answer. The page can do the same: its `$track(...)` runs the `track` handler and drops the result. Handler names never start with `$`.
 
 ```kotlin
 // The page calls these.
@@ -169,7 +169,7 @@ Shows the bundled `inlayer-www` folder from the app origin, opening at `state.in
 | `handleJson(method) { args: JsonArray -> JsonElement? }`                  | The same with raw JSON; return null for no value                                                                |
 | `call<R>(method)`, `call<A, R>(method, a)`, `call<A, B, R>(method, a, b)` | Calls a page method and returns its value. Suspends                                                             |
 | `callJson(method, args: List<JsonElement>): JsonElement?`                 | The same with raw JSON                                                                                          |
-| `send(method)`, `send<A>(method, a)`                                      | Sends a page method without waiting, as a `$` signal                                                            |
+| `send(method)`, `send<A>(method, a)`                                      | Sends a page method without waiting, as a signal                                                                |
 | `sendJson(method, args: List<JsonElement>)`                               | The same with raw JSON                                                                                          |
 | `onWebError: ((message: String, stack: String?) -> Unit)?`                | Receives the page's uncaught errors and rejections                                                              |
 | `timeout: Duration`                                                       | How long a call waits for the page                                                                              |

@@ -22,5 +22,5 @@ The same web code runs in a plain browser and inside an app. In an inlayer build
   `.inlayer.html` file ships. This is for static and single-page apps; Next pages come from components
   and use the module variants.
 
-In a plain browser, `@inlayer/web` reports `available === false`, and every call fails at once with
-`UNAVAILABLE` (see `RPC.md`), so code that skips the variant files still works.
+In a plain browser, the bridge from `@inlayer/web` reports `bridge.available === false`, and every
+call fails at once with `UNAVAILABLE` (see `RPC.md`), so code that skips the variant files still works.

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { available, inlayer } from "../../index.js";
+import { inlayer } from "../../index.js";
 
 // Runs before the imports, so the page has a transport when the web package loads.
 const { posted, assign } = vi.hoisted(() => {
@@ -29,7 +29,6 @@ describe("inside an app", () => {
   const bridge = inlayer<Bridge>({ web: { cartCount: async () => 3, refresh } });
 
   it("is available and tells the host it's ready", () => {
-    expect(available).toBe(true);
     expect(bridge.available).toBe(true);
     expect(JSON.parse(posted[0]!)).toEqual({ v: 1, ready: true });
   });
@@ -41,25 +40,25 @@ describe("inside an app", () => {
     await expect(user).resolves.toEqual({ name: "Ada" });
   });
 
-  it("sends $ calls without waiting", () => {
+  it("sends $ calls as signals with the plain name and no id", () => {
     expect(bridge.native.$track("open")).toBeUndefined();
-    expect(last()).toEqual({ v: 1, method: "$track", args: ["open"] });
+    expect(last()).toEqual({ v: 1, method: "track", args: ["open"] });
     bridge.native.$getUser("2");
-    expect(last()).toEqual({ v: 1, method: "$getUser", args: ["2"] });
+    expect(last()).toEqual({ v: 1, method: "getUser", args: ["2"] });
   });
 
-  it("answers the app's calls and runs its $ calls with the plain handler", async () => {
+  it("answers the app's calls and runs its signals", async () => {
     fromHost({ v: 1, id: "h1", method: "cartCount", args: [] });
     await tick();
     expect(last()).toEqual({ v: 1, id: "h1", ok: true, value: 3 });
-    fromHost({ v: 1, method: "$refresh", args: [] });
+    fromHost({ v: 1, method: "refresh", args: [] });
     await tick();
     expect(refresh).toHaveBeenCalledOnce();
     expect(last()).toEqual({ v: 1, id: "h1", ok: true, value: 3 });
   });
 
   it("navigates when the app asks", async () => {
-    fromHost({ v: 1, method: "$inlayer:navigate", args: ["/items/9"] });
+    fromHost({ v: 1, method: "inlayer:navigate", args: ["/items/9"] });
     await tick();
     expect(assign).toHaveBeenCalledWith("/items/9");
   });

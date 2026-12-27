@@ -24,7 +24,7 @@ code in a message.
   ```
 
   `@inlayer/web` sends with `__inlayerTransport.postMessage(JSON.stringify(message))`. When it's missing,
-  the page isn't running inside an app, `available` is false, and calls fail with `UNAVAILABLE`. On
+  the page isn't running inside an app, `bridge.available` is false, and calls fail with `UNAVAILABLE`. On
   Android the object comes from the system web view's message listener, so it may be enumerable.
 
 - **Host to page.** The host runs this in the main frame, and only while the main frame's URL has the
@@ -44,7 +44,7 @@ loads a dev server uses the dev server's origin instead.
 | Kind   | Shape                                                                          | Sent by         |
 | ------ | ------------------------------------------------------------------------------ | --------------- |
 | Call   | `{ "v": 1, "id": "7", "method": "getUser", "args": ["1"] }`                    | either side     |
-| Signal | `{ "v": 1, "method": "$track", "args": [{ "name": "open" }] }`                 | either side     |
+| Signal | `{ "v": 1, "method": "track", "args": [{ "name": "open" }] }`                  | either side     |
 | Result | `{ "v": 1, "id": "7", "ok": true, "value": { "name": "Ada" } }`                | the side called |
 | Error  | `{ "v": 1, "id": "7", "ok": false, "error": { "code": "…", "message": "…" } }` | the side called |
 | Ready  | `{ "v": 1, "ready": true }`                                                    | page            |
@@ -54,19 +54,18 @@ loads a dev server uses the dev server's origin instead.
 - A message that isn't a JSON object, or has no number `v`, or a `method` that isn't a string, or
   `args` that isn't an array, is ignored without a reply.
 
-## `$` methods
+## Calls and signals
 
-Every method can be called two ways. A plain call (`getUser`) carries an `id` and always gets exactly
-one result or error. Prefixing the name with `$` (`$getUser`) sends a signal instead: no `id`, the
-caller doesn't wait, and gets nothing back.
+A message with a string `id` is a call: it always gets exactly one result or error. A message with no
+`id` is a signal: the receiver runs the handler, drops its result and never answers, even when the
+handler fails or the method is unknown.
 
-A message whose method is `$name` is a signal for the handler `name`. The receiver runs that handler
-and drops its result. It never answers a signal, even when the message carries an `id`, the handler
-fails or the method is unknown. Handlers and contracts only use plain names; nobody declares a `$`
-method.
+Callers pick the kind by name. `getUser(...)` makes a call and waits. `$getUser(...)` sends the same
+method as a signal and returns at once. The `$` only exists on the caller's side: messages,
+handlers and contracts always use the plain name.
 
-Method names match `^[A-Za-z_][A-Za-z0-9_]*$`, plus one leading `$` on the wire for a signal. Names
-starting with `inlayer:` are reserved for the protocol and always sent as signals:
+Method names match `^[A-Za-z_][A-Za-z0-9_]*$`. Names starting with `inlayer:` are reserved for the
+protocol and always sent as signals:
 
 | Method             | Direction   | Args                    | Meaning                                    |
 | ------------------ | ----------- | ----------------------- | ------------------------------------------ |
@@ -130,7 +129,7 @@ Release builds don't read it.
 - `fail()` throws an error with the message `boom`
 - `log(...args)` records its arguments
 
-Signals (`$log`, `$echo`, `$fail`) run the same handlers and never get a reply. Each case gives the sender (`origin`, `mainFrame`), the message text, the expected reply (or `null`
+Signals (messages with no `id`) run the same handlers and never get a reply. Each case gives the sender (`origin`, `mainFrame`), the message text, the expected reply (or `null`
 for none) and the expected handler calls. A reply's `error` is compared by `code` only, except for
 `HANDLER_FAILED`, where `message` is compared too. The receiver's app origin is the fixture's
 `origin`.

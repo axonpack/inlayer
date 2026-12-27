@@ -90,7 +90,7 @@ method the contract lists that `handlers` lacks, and for each handler the contra
 | Method                 | What it does                                                                                                     |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `call(method, [args])` | Calls a `web` method of the page and completes with its result. Calls wait until the page has loaded its bridge. |
-| `send(method, [args])` | Sends a `web` method to the page without waiting (a `$` signal). Its result and errors are dropped.              |
+| `send(method, [args])` | Sends a `web` method to the page as a signal, without waiting. Its result and errors are dropped.                |
 | `goBack()`             | Goes back in the web app's history.                                                                              |
 | `reload()`             | Reloads the page.                                                                                                |
 
