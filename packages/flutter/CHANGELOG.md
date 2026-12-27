@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.0
 
 - Security: a path that climbs out of `inlayer-www` once percent-decoded (a `..` segment such as
   `/..%2Fx`, a NUL or a backslash) gets `404.html` with status 404.
