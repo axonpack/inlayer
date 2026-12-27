@@ -347,3 +347,7 @@ npx tsc bridge.ts --declaration --emitDeclarationOnly --outDir types
 
 The bridge protocol, the route table and the build rules are in `spec/` in the repo. Every host
 follows them.
+
+`@inlayer/web/host` is internal. It holds the protocol pieces that `@inlayer/react-native` builds on,
+and it changes whenever they need it, because the two packages are released together at the same
+version. Web code and apps shouldn't import it, and it isn't covered by semver.
