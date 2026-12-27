@@ -9,6 +9,7 @@ export function routeTarget(
   if (/^(about|data|blob):/.test(url)) return { target: "web", path: url };
   const own = url === origin || url.startsWith(`${origin}/`);
   const path = own ? url.slice(origin.length) || "/" : url;
-  const rule = rules.find((r) => r.match.test(path));
+  // `search` ignores `lastIndex`, so a rule with the `g` or `y` flag matches every time.
+  const rule = rules.find((r) => path.search(r.match) !== -1);
   return { target: rule?.target ?? (own ? "web" : "external"), path };
 }
