@@ -66,17 +66,17 @@ InlayerView(
 
 ### `InlayerView`
 
-| Parameter       | Type                                | What it does                                                                                                   |
-| --------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `path`          | `String`                            | Path to open, default `/`. A new value moves the running page there, as a deep link would.                     |
-| `handlers`      | `Map<String, InlayerHandler>`       | The methods the page can call. Each gets the arguments as a list and returns a JSON value, or a future of one. |
-| `routes`        | `List<InlayerRoute>`                | Rules for full page loads, checked in order. See below.                                                        |
-| `controller`    | `InlayerController?`                | Calls the page, goes back, reloads.                                                                            |
-| `onNativeRoute` | `void Function(String path)?`       | Called when a `native` rule stops a load.                                                                      |
-| `onBridgeCall`  | `void Function(InlayerBridgeCall)?` | Called after each call from the page, with `method`, `time` and the error code if it failed.                   |
-| `onWebError`    | `void Function(InlayerWebError)?`   | Called with errors and rejections the page didn't catch (`message`, `stack`).                                  |
-| `devServerUrl`  | `String?`                           | In debug builds, loads this dev server instead of the bundle. Release builds ignore it.                        |
-| `media`         | `InlayerMediaPolicy`                | Camera and microphone for the page: `deny`, `prompt` (default) or `grant`. See below.                          |
+| Parameter       | Type                                | What it does                                                                                                                                        |
+| --------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`          | `String`                            | Path to open, default `/`. A new value moves the running page there, as a deep link would.                                                          |
+| `handlers`      | `Map<String, InlayerHandler>`       | The methods the page can call. Each gets the arguments as a list and returns a JSON value, or a future of one.                                      |
+| `routes`        | `List<InlayerRoute>`                | Rules for full page loads, checked in order. See below.                                                                                             |
+| `controller`    | `InlayerController?`                | Calls the page, goes back, reloads.                                                                                                                 |
+| `onNativeRoute` | `void Function(String path)?`       | Called when a `native` rule stops a load.                                                                                                           |
+| `onBridgeCall`  | `void Function(InlayerBridgeCall)?` | Called after each call from the page, with `method`, `time` and the error code if it failed.                                                        |
+| `onWebError`    | `void Function(InlayerWebError)?`   | Called with errors and rejections the page didn't catch (`message`, `stack`), and once per page load when the page speaks another protocol version. |
+| `devServerUrl`  | `String?`                           | In debug builds, loads this dev server instead of the bundle. Release builds ignore it.                                                             |
+| `media`         | `InlayerMediaPolicy`                | Camera and microphone for the page: `deny`, `prompt` (default) or `grant`. See below.                                                               |
 
 Handlers use plain names. The page can call any of them without waiting by adding `$` (`$track`
 runs the `track` handler), and then the return value and any error are dropped. To fail a call with your own message, throw `InlayerBridgeError('HANDLER_FAILED', 'message')`.
@@ -97,7 +97,11 @@ method the contract lists that `handlers` lacks, and for each handler the contra
 Pass plain names to both: `send('showBanner', ['Saved'])` reaches the page's `showBanner` handler.
 Calls fail with an `InlayerBridgeError` whose `code`
 is `UNKNOWN_METHOD`, `HANDLER_FAILED`, `VERSION` or `TIMEOUT` (no answer in 30 seconds), or
-`UNAVAILABLE` when no `InlayerView` uses the controller.
+`UNAVAILABLE` when no `InlayerView` uses the controller. When the page reloads, a call it already got
+fails at once with `TIMEOUT` and the message `The page reloaded`, and a call still waiting for the
+page goes to the new one. When the page was built with another protocol version, `onWebError` gets
+`Protocol mismatch: the page speaks 1 and the app speaks 2. …` once per page load. Upgrade the page's
+`@inlayer/web` together with this package.
 
 `bundleOrigin()` returns the origin the bundle is served from: `inlayer://localhost` on iOS and
 `https://inlayer.localhost` on Android.

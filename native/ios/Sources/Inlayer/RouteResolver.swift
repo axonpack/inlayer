@@ -27,8 +27,12 @@ enum RouteResolver {
   private static let pageSuffix = try! NSRegularExpression(pattern: #"^(.*?)(\.html|\.txt|/__next\.[^/]*\.txt)$"#)
   private static let safeValue = try! NSRegularExpression(pattern: "^[A-Za-z0-9._~%/-]+$")
   private static let lastSegmentHasDot = try! NSRegularExpression(pattern: #"\.[^/]*$"#)
+  // A path that, percent-decoded once, has a `..` segment, a NUL or a backslash (`spec/ROUTES.md`, step 0).
+  private static let climbs = try! NSRegularExpression(
+    pattern: #"(^|/|%2f)(\.|%2e){2}(/|%2f|$)|%00|%5c|\\|\u0000"#, options: .caseInsensitive)
 
   static func resolve(_ pathname: String, table: RouteTable, isFile: (String) -> Bool) -> Resolution {
+    if firstMatch(climbs, pathname) != nil { return Resolution(file: "/404.html", status: 404, value: nil) }
     var path = pathname.count > 1 ? trimTrailingSlashes(pathname) : "/"
     if path != "/" && isFile(path) { return Resolution(file: path, status: 200, value: nil) }
     if path == "/" { path = "/index" }

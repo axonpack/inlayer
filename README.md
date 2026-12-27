@@ -42,9 +42,14 @@ npm yet, `@inlayer/web` first. npm accepts the upload through trusted publishing
 `.github/workflows/release.yml`, so the repository holds no npm token. `DRY_RUN=1 bun run release`
 packs both packages and runs `npm publish --dry-run` without tagging anything.
 
-The Flutter package and the KMP library publish from tags instead. Set `version` in
-`packages/flutter/pubspec.yaml` or `VERSION_NAME` in `packages/kmp/gradle.properties`, merge, then
-push `inlayer-v<version>` (pub.dev) or `inlayer-kmp-v<version>` (Maven Central). Each workflow waits
+Every package shares one version. Changesets bumps `@inlayer/web` and `@inlayer/react-native`
+together, and the Version Packages PR runs `scripts/versions.sh sync`, which writes the same version
+into `packages/flutter/pubspec.yaml` and `VERSION_NAME` in `packages/kmp/gradle.properties`. CI runs
+`scripts/versions.sh` and fails when any of the four differ.
+
+The Flutter package and the KMP library still publish from tags, by hand. After the Version Packages
+PR is merged, add the release to `packages/flutter/CHANGELOG.md`, then push `inlayer-v<version>`
+(pub.dev) or `inlayer-kmp-v<version>` (Maven Central). Each workflow waits
 for approval on its `pub.dev` or `maven-central` environment. pub.dev uses OIDC, so it needs no
 secret. Maven Central takes five `ORG_GRADLE_PROJECT_*` secrets: the Portal token pair and the
 signing key, its id and its password.

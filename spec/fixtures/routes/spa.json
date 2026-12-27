@@ -32,6 +32,16 @@
       "path": "/assets/missing.js",
       "file": "/404.html",
       "status": 404
+    },
+    {
+      "path": "/%2E%2E/x",
+      "file": "/404.html",
+      "status": 404
+    },
+    {
+      "path": "/a/../x",
+      "file": "/404.html",
+      "status": 404
     }
   ]
 }

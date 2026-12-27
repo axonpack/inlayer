@@ -22,17 +22,12 @@ class InlayerRequestInterceptor(private val files: InlayerFiles) {
   fun intercept(url: Uri): WebResourceResponse? {
     if (url.scheme != "https" || url.host != HOST) return null
     val table = table ?: return null
-    val resolution = RouteResolver.resolve(url.encodedPath ?: "/", table) { isFile(it) }
-
-    var body = read(resolution.file) ?: ByteArray(0)
-    val ext = resolution.file.substringAfterLast('.', "")
-    if (resolution.value != null && (ext == "html" || ext == "txt")) {
-      body = body.decodeToString().replace(table.placeholder, resolution.value).toByteArray()
+    val served = respond(url.encodedPath ?: "/", table, ::isFile, ::read) {
+      MimeTypeMap.getSingleton().getMimeTypeFromExtension(it)
     }
-    val headers = mutableMapOf("Cache-Control" to "no-cache")
-    if (ext == "html") headers["Content-Security-Policy"] = table.csp
-    val reason = if (resolution.status == 200) "OK" else "Not Found"
-    return WebResourceResponse(contentType(ext), "utf-8", resolution.status, reason, headers, ByteArrayInputStream(body))
+    val reason = if (served.status == 200) "OK" else "Not Found"
+    val type = served.headers.getValue("Content-Type")
+    return WebResourceResponse(type, "utf-8", served.status, reason, served.headers - "Content-Type", ByteArrayInputStream(served.body))
   }
 
   private fun isFile(path: String) = files.open(decode(path))?.use { true } ?: false
@@ -40,11 +35,6 @@ class InlayerRequestInterceptor(private val files: InlayerFiles) {
   private fun read(path: String) = files.open(decode(path))?.use { it.readBytes() }
 
   private fun decode(path: String) = URLDecoder.decode(path.replace("+", "%2B"), "UTF-8")
-
-  // Next's router only accepts its payloads with this type.
-  private fun contentType(ext: String) =
-    if (ext == "txt") "text/x-component"
-    else MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
 
   companion object {
     const val HOST = "inlayer.localhost"

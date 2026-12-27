@@ -15,7 +15,7 @@
     "format:check": "oxfmt --check",
     "changeset": "changeset",
     "prepare": "bun run build",
-    "version-packages": "changeset version && bun install",
+    "version-packages": "changeset version && scripts/versions.sh sync && bun install",
     "release": "scripts/release.sh"
   },
   "devDependencies": {

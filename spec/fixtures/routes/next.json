@@ -193,6 +193,11 @@
       "path": "/favicon.ico",
       "file": "/404.html",
       "status": 404
+    },
+    {
+      "path": "/items/..%2F..%2Fsecret",
+      "file": "/404.html",
+      "status": 404
     }
   ]
 }

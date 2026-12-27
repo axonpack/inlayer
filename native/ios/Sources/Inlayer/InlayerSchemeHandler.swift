@@ -1,5 +1,4 @@
 import Foundation
-import UniformTypeIdentifiers
 import WebKit
 
 /// Serves the exported web app on `inlayer://localhost` (`spec/ROUTES.md`). WebKit only takes a scheme
@@ -34,28 +33,12 @@ public final class InlayerSchemeHandler: NSObject, WKURLSchemeHandler {
       return
     }
     let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? "/"
-    let fileURL = { (file: String) in self.files.url(file.removingPercentEncoding ?? file) }
-    let resolution = RouteResolver.resolve(path, table: table) { fileURL($0) != nil }
-
-    var body = fileURL(resolution.file).flatMap { try? Data(contentsOf: $0) } ?? Data()
-    let ext = (resolution.file as NSString).pathExtension
-    if let value = resolution.value, ext == "html" || ext == "txt", let text = String(data: body, encoding: .utf8) {
-      body = Data(text.replacingOccurrences(of: table.placeholder, with: value).utf8)
-    }
-
-    var headers = ["Content-Type": Self.contentType(ext), "Cache-Control": "no-cache"]
-    if ext == "html" { headers["Content-Security-Policy"] = table.csp }
-    let response = HTTPURLResponse(url: url, statusCode: resolution.status, httpVersion: "HTTP/1.1", headerFields: headers)!
+    let (status, headers, body) = InlayerResponse.make(path: path, table: table, files: files)
+    let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
     task.didReceive(response)
     task.didReceive(body)
     task.didFinish()
   }
 
   public func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
-
-  private static func contentType(_ ext: String) -> String {
-    // Next's router only accepts its payloads with this type.
-    if ext == "txt" { return "text/x-component" }
-    return UTType(filenameExtension: ext)?.preferredMIMEType ?? "application/octet-stream"
-  }
 }

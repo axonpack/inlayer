@@ -3,6 +3,8 @@ package dev.axonpack.inlayer
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCSignatureOverride
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
@@ -11,7 +13,6 @@ import platform.Foundation.NSString
 import platform.Foundation.NSURLComponents
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
-import platform.Foundation.dataUsingEncoding
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.stringByRemovingPercentEncoding
 import platform.UniformTypeIdentifiers.UTType
@@ -19,6 +20,7 @@ import platform.WebKit.WKURLSchemeHandlerProtocol
 import platform.WebKit.WKURLSchemeTaskProtocol
 import platform.WebKit.WKWebView
 import platform.darwin.NSObject
+import platform.posix.memcpy
 
 internal const val IOS_SCHEME = "inlayer"
 internal const val IOS_ORIGIN = "inlayer://localhost"
@@ -45,19 +47,13 @@ internal class SchemeHandler(
             return
         }
         val path = NSURLComponents(url, resolvingAgainstBaseURL = false).percentEncodedPath ?: "/"
-        val resolution = RouteResolver.resolve(path.ifEmpty { "/" }, table) { isFile(it) }
-
-        var body = read(resolution.file) ?: NSData()
-        val ext = resolution.file.substringAfterLast('.', "")
-        val value = resolution.value
-        if (value != null && (ext == "html" || ext == "txt")) {
-            body = body.text().replace(table.placeholder, value).data()
-        }
-        val headers = mutableMapOf<Any?, Any?>("Content-Type" to contentType(ext), "Cache-Control" to "no-cache")
-        if (ext == "html") headers["Content-Security-Policy"] = table.csp
-        val response = NSHTTPURLResponse(url, resolution.status.toLong(), "HTTP/1.1", headers)
+        val served =
+            respond(path.ifEmpty { "/" }, table, ::isFile, { read(it)?.toByteArray() }) {
+                UTType.typeWithFilenameExtension(it)?.preferredMIMEType
+            }
+        val response = NSHTTPURLResponse(url, served.status.toLong(), "HTTP/1.1", served.headers.toMap<Any?, Any?>())
         startURLSchemeTask.didReceiveResponse(response)
-        startURLSchemeTask.didReceiveData(body)
+        startURLSchemeTask.didReceiveData(served.body.toNSData())
         startURLSchemeTask.didFinish()
     }
 
@@ -82,16 +78,11 @@ internal class SchemeHandler(
 
     private fun NSData.text() = NSString.create(this, NSUTF8StringEncoding)?.toString() ?: ""
 
-    private fun String.data() = NSString.create(string = this).dataUsingEncoding(NSUTF8StringEncoding) ?: NSData()
-
-    // Next's router only accepts its payloads with this type.
-    private fun contentType(ext: String) =
-        if (ext ==
-            "txt"
-        ) {
-            "text/x-component"
-        } else {
-            UTType.typeWithFilenameExtension(ext)?.preferredMIMEType
-                ?: "application/octet-stream"
+    private fun NSData.toByteArray() =
+        ByteArray(length.toInt()).apply {
+            if (isNotEmpty()) usePinned { memcpy(it.addressOf(0), this@toByteArray.bytes, this@toByteArray.length) }
         }
+
+    private fun ByteArray.toNSData() =
+        if (isEmpty()) NSData() else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 }

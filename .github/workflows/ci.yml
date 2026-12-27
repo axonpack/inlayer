@@ -21,6 +21,7 @@ jobs:
           node-version: 24
       # Installing runs `prepare`, which builds the packages.
       - run: bun install --frozen-lockfile
+      - run: scripts/versions.sh
       - run: bun run format:check
       - run: bun run lint
       - run: bun run check-types

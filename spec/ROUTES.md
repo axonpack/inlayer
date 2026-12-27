@@ -139,6 +139,9 @@ The adapters fill it differently: `next` from Next's `routes-manifest.json`, `sp
 Given the request's percent-encoded path, the table, and `isFile(path)` from the file source, in
 that order in every port (`resolveRoute(path, table, isFile)`):
 
+0. Percent-decode the path once, as the file sources do. If any `/`-separated segment is then `..`,
+   or the path holds a NUL or a `\`, serve `/404.html` with status 404 (step 7). The decoded copy is
+   only checked: the steps below still get the path as it came.
 1. Strip trailing slashes, except for `/`. If the path isn't `/` and is a file, serve it.
 2. Treat `/` as `/index`.
 3. If the path ends in `.html`, `.txt` or `/__next.<anything>.txt`, split it into a base and that
@@ -180,3 +183,10 @@ change it.
 
 Each file in `fixtures/routes/` has `files` (every file in the export), `table`, and `cases` of
 `{ path, file, status, value? }`. `next.json` also has `manifest`, the Next routes it was built from.
+
+`fixtures/responses.json` checks the responses the native file servers build. It has `files` (path
+→ text), `table`, and `cases` of `{ path, status, headers, absent, body }`: `headers` must have those
+values, the headers named in `absent` must be missing, and `body` is the whole body as text. There
+is no `/404.html`, so a missing page gets an empty body. Loaders whose platform has no MIME table in
+unit tests map only `html` to `text/html`, so the fixture checks `Content-Type` only where that's
+enough.

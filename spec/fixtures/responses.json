@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "files": {
+    "/index.html": "<p>home</p>",
+    "/items/__inlayer__.html": "<p>item __inlayer__</p>",
+    "/items/__inlayer__.txt": "item __inlayer__",
+    "/app.js": "const id = '__inlayer__';",
+    "/data.inlayerunknown": "raw"
+  },
+  "table": {
+    "version": 1,
+    "placeholder": "__inlayer__",
+    "csp": "default-src 'self'",
+    "routes": [
+      {
+        "page": "/items/[id]",
+        "regex": "^/items/([^/]+?)(?:/)?$",
+        "file": "/items/__inlayer__",
+        "substitute": true
+      }
+    ]
+  },
+  "cases": [
+    {
+      "path": "/",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/html",
+        "Cache-Control": "no-cache",
+        "Content-Security-Policy": "default-src 'self'"
+      },
+      "absent": [],
+      "body": "<p>home</p>"
+    },
+    {
+      "path": "/items/42",
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/html",
+        "Cache-Control": "no-cache",
+        "Content-Security-Policy": "default-src 'self'"
+      },
+      "absent": [],
+      "body": "<p>item 42</p>"
+    },
+    {
+      "path": "/items/42.txt",
+      "status": 200,
+      "headers": { "Content-Type": "text/x-component", "Cache-Control": "no-cache" },
+      "absent": ["Content-Security-Policy"],
+      "body": "item 42"
+    },
+    {
+      "path": "/app.js",
+      "status": 200,
+      "headers": { "Cache-Control": "no-cache" },
+      "absent": ["Content-Security-Policy"],
+      "body": "const id = '__inlayer__';"
+    },
+    {
+      "path": "/data.inlayerunknown",
+      "status": 200,
+      "headers": { "Content-Type": "application/octet-stream", "Cache-Control": "no-cache" },
+      "absent": ["Content-Security-Policy"],
+      "body": "raw"
+    },
+    {
+      "path": "/missing",
+      "status": 404,
+      "headers": { "Cache-Control": "no-cache" },
+      "absent": [],
+      "body": ""
+    }
+  ]
+}

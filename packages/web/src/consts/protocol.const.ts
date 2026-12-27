@@ -1,5 +1,5 @@
 /** Bridge protocol version (`spec/RPC.md`). */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 /** The private global every host puts into the page, and the event it sends to the page on. */
 export const TRANSPORT = "__inlayerTransport";

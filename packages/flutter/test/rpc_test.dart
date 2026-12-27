@@ -15,8 +15,13 @@ void main() {
       test(c['name']! as String, () async {
         final sent = <Object?>[];
         final calls = <Object?>[];
+        final reports = <String>[];
         final rpc = InlayerRpc(
           origin: fixture['origin'] as String,
+          onWebError: (e) {
+            if (e.message.startsWith('Protocol mismatch'))
+              reports.add(e.message);
+          },
           send: (text) => sent.add(jsonDecode(text)),
           handlers: {
             'echo': (args) {
@@ -38,6 +43,7 @@ void main() {
         );
 
         expect(calls, c['calls']);
+        expect(reports, hasLength(c['report'] as int? ?? 0));
         final expected = c['reply'] as Map<String, Object?>?;
         if (expected == null) return expect(sent, isEmpty);
         expect(sent, hasLength(1));
@@ -71,15 +77,15 @@ void main() {
       rpc.signal('inlayer:navigate', ['/a']);
       final result = rpc.call('cartCount', [1]);
       expect(sent, isEmpty);
-      await fromPage({'v': 1, 'ready': true});
+      await fromPage({'v': 2, 'ready': true});
       expect(sent.map((m) => m['method']), ['inlayer:navigate', 'cartCount']);
       expect(sent[0].containsKey('id'), isFalse);
-      await fromPage({'v': 1, 'id': sent[1]['id'], 'ok': true, 'value': 3});
+      await fromPage({'v': 2, 'id': sent[1]['id'], 'ok': true, 'value': 3});
       expect(await result, 3);
     });
 
     test('an error result rejects with its code', () async {
-      await fromPage({'v': 1, 'ready': true});
+      await fromPage({'v': 2, 'ready': true});
       final result = expectLater(
         rpc.call('x'),
         throwsA(
@@ -91,7 +97,7 @@ void main() {
         ),
       );
       await fromPage({
-        'v': 1,
+        'v': 2,
         'id': sent.single['id'],
         'ok': false,
         'error': {'code': 'UNKNOWN_METHOD', 'message': 'no'},
@@ -107,7 +113,7 @@ void main() {
           rpc.call('x').catchError((Object e) => error = e);
           async.elapse(const Duration(seconds: 31));
           expect((error as InlayerBridgeError?)?.code, 'TIMEOUT');
-          fromPage({'v': 1, 'ready': true});
+          fromPage({'v': 2, 'ready': true});
           async.flushMicrotasks();
           expect(sent, isEmpty);
 
@@ -119,20 +125,38 @@ void main() {
     );
 
     test('signal sends the plain name with no id', () async {
-      await fromPage({'v': 1, 'ready': true});
+      await fromPage({'v': 2, 'ready': true});
       rpc.signal('refresh', [1]);
       expect(sent.single, {
-        'v': 1,
+        'v': 2,
         'method': 'refresh',
         'args': [1],
       });
     });
 
+    test(
+      'a page on another protocol version is reported once per load',
+      () async {
+        final reports = <String>[];
+        rpc.onWebError = (e) => reports.add(e.message);
+        await fromPage({'v': 1, 'ready': true});
+        await fromPage({'v': 1, 'ready': true});
+        expect(reports, hasLength(1));
+        expect(
+          reports.single,
+          contains('the page speaks 1 and the app speaks 2'),
+        );
+        rpc.pageStarted();
+        await fromPage({'v': 1, 'ready': true});
+        expect(reports, hasLength(2));
+      },
+    );
+
     test('page errors reach onWebError', () async {
       InlayerWebError? got;
       rpc.onWebError = (e) => got = e;
       await fromPage({
-        'v': 1,
+        'v': 2,
         'method': 'inlayer:error',
         'args': [
           {'message': 'boom', 'stack': 'at x'},

@@ -44,8 +44,9 @@ public class Bridge(
 ) {
     private val handlers: MutableMap<String, suspend (JsonArray) -> JsonElement?> = mutableMapOf()
     private val pending = mutableMapOf<String, CompletableDeferred<JsonElement?>>()
-    private val queue = mutableListOf<String>()
+    private val queue = mutableListOf<Pair<String?, String>>() // (call id, text)
     private var ready = false
+    private var reported = false
     private var nextId = 0
 
     /** The page's uncaught errors and rejections: `message` and `stack`. */
@@ -83,7 +84,7 @@ public class Bridge(
         val result = CompletableDeferred<JsonElement?>()
         pending[id] = result
         try {
-            post(message(id, method, args))
+            post(message(id, method, args), id)
             return withTimeout(timeout) { result.await() }
         } catch (_: TimeoutCancellationException) {
             throw BridgeException("TIMEOUT", "$method got no answer in $timeout")
@@ -124,10 +125,17 @@ public class Bridge(
     /** Reserved host-to-page signal: client-side navigation to [path]. */
     internal fun navigate(path: String) = post(message(null, "inlayer:navigate", listOf(JsonPrimitive(path))))
 
-    /** The main frame started loading a new document: hold messages until it's ready again. */
+    /**
+     * The main frame started loading a new document: hold messages until it's ready again. Calls
+     * already sent to the old document fail at once with `TIMEOUT`; queued ones go to the new one.
+     */
     internal fun pageStarted() {
         ready = false
-        pending.values.forEach { it.completeExceptionally(BridgeException("TIMEOUT", "The page reloaded")) }
+        reported = false
+        val queued = queue.mapNotNull { it.first }.toSet()
+        pending.filterKeys { it !in queued }.values.forEach {
+            it.completeExceptionally(BridgeException("TIMEOUT", "The page reloaded"))
+        }
     }
 
     /**
@@ -148,10 +156,21 @@ public class Bridge(
         val version = (message["v"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull ?: return null
         val allowed = mainFrame && senderOrigin == origin
         val id = (message["id"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (allowed && version != VERSION.toDouble() && !reported) {
+            reported = true
+            val theirs = message.getValue("v").jsonPrimitive.content
+            onWebError?.invoke(
+                "Protocol mismatch: the page speaks $theirs and the app speaks $VERSION. " +
+                    "Use the same inlayer version for @inlayer/web and the app's inlayer package.",
+                null,
+            )
+        }
 
+        // Ready and replies are read whatever their version, so a call to an older or newer page
+        // comes back as VERSION instead of timing out.
         val methodField = message["method"]
         if (methodField == null) {
-            if (!allowed || version != VERSION.toDouble()) return null
+            if (!allowed) return null
             if (message["ready"] == JsonPrimitive(true)) markReady() else id?.let { settle(it, message) }
             return null
         }
@@ -196,7 +215,7 @@ public class Bridge(
 
     private fun markReady() {
         ready = true
-        queue.forEach { transport?.invoke(it) }
+        queue.forEach { transport?.invoke(it.second) }
         queue.clear()
     }
 
@@ -218,8 +237,11 @@ public class Bridge(
         }
     }
 
-    private fun post(text: String) {
-        if (ready) transport?.invoke(text) else queue += text
+    private fun post(
+        text: String,
+        id: String? = null,
+    ) {
+        if (ready) transport?.invoke(text) else queue += id to text
     }
 
     private fun message(
@@ -253,7 +275,7 @@ public class Bridge(
     }
 
     internal companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val LOAD_MARKER = "__inlayer:load"
         val METHOD = Regex("""^[A-Za-z_][A-Za-z0-9_]*$""")
     }

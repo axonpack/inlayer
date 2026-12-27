@@ -138,16 +138,17 @@ bridge.web.$showBanner("Saved");
 a type error. `bridge.web` has a `$` twin of every page method (`$showBanner`, `$cartCount`) that
 sends without waiting and returns `void`, and the page can do the same with the app's methods: its
 `$track("open")` runs your `track` handler and drops the result. Calls through `bridge.web` made
-before the page has loaded wait for it. A call still waiting for a reply
-when a new page loads fails with `TIMEOUT`.
+before the page has loaded wait for it. When the page reloads, a call it already got fails at once
+with `TIMEOUT` and the message `The page reloaded`, and a call still waiting to go out goes to the
+new page.
 
 ### `createBridge(options)`
 
-| Option       | Type                            | What it does                                                       |
-| ------------ | ------------------------------- | ------------------------------------------------------------------ |
-| `native`     | the contract's `native` methods | What the page can call. Arguments and results must be JSON values. |
-| `timeoutMs`  | `number`                        | How long a call to the page waits before `TIMEOUT`. Default 30000. |
-| `onWebError` | `({ message, stack? }) => void` | Called with errors the page didn't catch.                          |
+| Option       | Type                            | What it does                                                                                                    |
+| ------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `native`     | the contract's `native` methods | What the page can call. Arguments and results must be JSON values.                                              |
+| `timeoutMs`  | `number`                        | How long a call to the page waits before `TIMEOUT`. Default 30000.                                              |
+| `onWebError` | `({ message, stack? }) => void` | Called with errors the page didn't catch, and once per page load when the page speaks another protocol version. |
 
 It returns `{ web }`, whose methods call the page's handlers and whose `$` twins send to them
 without waiting. Create a bridge once, outside render
@@ -221,9 +222,13 @@ Calls reject with an `InlayerError` whose `code` is one of:
 | ---------------- | ----------------------------------------------------------------------------- |
 | `UNKNOWN_METHOD` | The other side has no handler with that name.                                 |
 | `FORBIDDEN`      | The message came from a page that isn't on the app's origin, or from a frame. |
-| `TIMEOUT`        | No reply within `timeoutMs`.                                                  |
+| `TIMEOUT`        | No reply within `timeoutMs`, or the page reloaded before it replied.          |
 | `HANDLER_FAILED` | The handler threw. The message is the handler's.                              |
 | `VERSION`        | The page and the app speak different protocol versions.                       |
+
+When the page was built with another protocol version, `onWebError` gets `{ message: "Protocol
+mismatch: the page speaks 1 and the app speaks 2. …" }` once per page load. Upgrade `@inlayer/web`
+and `@inlayer/react-native` together.
 
 ## CORS
 

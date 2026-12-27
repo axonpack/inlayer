@@ -6,6 +6,7 @@ Serving the bundled web app and deciding where each navigation goes.
 - [x] iOS serves `inlayer-www` from the app bundle on `inlayer://localhost`
 - [x] Paths resolve with `native/android`'s `RouteResolver.kt`, compiled into the shared code, so Android and iOS run the same file
 - [x] Unknown paths get `404.html` with status 404; single-page apps get their fallback
+- [x] A path with a `..` segment, a NUL or a backslash, once percent-decoded, gets `404.html` with status 404
 - [x] Route rules send main-frame navigations to the web view, a native screen or the system browser
 - [x] Android back walks the page's history; the iOS swipe-back gesture is on
 - [x] The library declares `INTERNET` on Android

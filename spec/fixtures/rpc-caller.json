@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "origin": "https://inlayer.localhost",
+  "timeoutMs": 1000,
+  "cases": [
+    {
+      "name": "a host holds calls and signals until the page is ready",
+      "host": true,
+      "steps": [
+        { "call": "getUser", "args": ["1"] },
+        { "signal": "track", "args": [{ "name": "open" }] }
+      ],
+      "sent": [],
+      "settled": [null]
+    },
+    {
+      "name": "ready sends what the host held, in order",
+      "host": true,
+      "steps": [
+        { "call": "getUser", "args": ["1"] },
+        { "signal": "track", "args": [{ "name": "open" }] },
+        { "call": "cartCount", "args": [] },
+        { "receive": "{\"v\":2,\"ready\":true}" }
+      ],
+      "sent": [
+        { "v": 2, "id": "#0", "method": "getUser", "args": ["1"] },
+        { "v": 2, "method": "track", "args": [{ "name": "open" }] },
+        { "v": 2, "id": "#1", "method": "cartCount", "args": [] }
+      ],
+      "settled": [null, null]
+    },
+    {
+      "name": "a reload fails calls already sent and keeps queued ones for the new page",
+      "host": true,
+      "steps": [
+        { "receive": "{\"v\":2,\"ready\":true}" },
+        { "call": "a", "args": [] },
+        { "load": true },
+        { "call": "b", "args": [] },
+        { "load": true },
+        { "receive": "{\"v\":2,\"ready\":true}" }
+      ],
+      "sent": [
+        { "v": 2, "id": "#0", "method": "a", "args": [] },
+        { "v": 2, "id": "#1", "method": "b", "args": [] }
+      ],
+      "settled": [{ "code": "TIMEOUT" }, null]
+    },
+    {
+      "name": "a signal has no id and never settles",
+      "steps": [
+        { "receive": "{\"v\":2,\"ready\":true}" },
+        { "signal": "track", "args": [1] },
+        { "advance": 1000 }
+      ],
+      "sent": [{ "v": 2, "method": "track", "args": [1] }],
+      "settled": []
+    },
+    {
+      "name": "replies settle out of order",
+      "steps": [
+        { "receive": "{\"v\":2,\"ready\":true}" },
+        { "call": "a", "args": [] },
+        { "call": "b", "args": [] },
+        { "reply": 1, "message": { "v": 2, "ok": true, "value": "b" } },
+        { "reply": 0, "message": { "v": 2, "ok": true, "value": "a" } }
+      ],
+      "sent": [
+        { "v": 2, "id": "#0", "method": "a", "args": [] },
+        { "v": 2, "id": "#1", "method": "b", "args": [] }
+      ],
+      "settled": [{ "value": "a" }, { "value": "b" }]
+    },
+    {
+      "name": "an error reply rejects with its code",
+      "steps": [
+        { "receive": "{\"v\":2,\"ready\":true}" },
+        { "call": "save", "args": ["x"] },
+        {
+          "reply": 0,
+          "message": {
+            "v": 2,
+            "ok": false,
+            "error": { "code": "HANDLER_FAILED", "message": "nope" }
+          }
+        }
+      ],
+      "sent": [{ "v": 2, "id": "#0", "method": "save", "args": ["x"] }],
+      "settled": [{ "code": "HANDLER_FAILED" }]
+    },
+    {
+      "name": "no timeout before timeoutMs",
+      "steps": [
+        { "receive": "{\"v\":2,\"ready\":true}" },
+        { "call": "slow", "args": [] },
+        { "advance": 999 }
+      ],
+      "sent": [{ "v": 2, "id": "#0", "method": "slow", "args": [] }],
+      "settled": [null]
+    },
+    {
+      "name": "no reply fails with TIMEOUT after timeoutMs",
+      "steps": [
+        { "receive": "{\"v\":2,\"ready\":true}" },
+        { "call": "slow", "args": [] },
+        { "advance": 1000 }
+      ],
+      "sent": [{ "v": 2, "id": "#0", "method": "slow", "args": [] }],
+      "settled": [{ "code": "TIMEOUT" }]
+    },
+    {
+      "name": "a reply for an unknown id is ignored",
+      "steps": [
+        { "receive": "{\"v\":2,\"ready\":true}" },
+        { "call": "count", "args": [] },
+        { "receive": "{\"v\":2,\"id\":\"unknown\",\"ok\":true,\"value\":1}" },
+        { "reply": 0, "message": { "v": 2, "ok": true, "value": 2 } }
+      ],
+      "sent": [{ "v": 2, "id": "#0", "method": "count", "args": [] }],
+      "settled": [{ "value": 2 }]
+    },
+    {
+      "name": "a ready from an older page still sends the queue, and is reported once",
+      "host": true,
+      "steps": [
+        { "call": "a", "args": [] },
+        { "receive": "{\"v\":1,\"ready\":true}" },
+        { "receive": "{\"v\":1,\"ready\":true}" }
+      ],
+      "sent": [{ "v": 2, "id": "#0", "method": "a", "args": [] }],
+      "settled": [null],
+      "report": 1
+    },
+    {
+      "name": "a VERSION reply from an older peer rejects the call",
+      "steps": [
+        { "receive": "{\"v\":2,\"ready\":true}" },
+        { "call": "a", "args": [] },
+        {
+          "reply": 0,
+          "message": {
+            "v": 1,
+            "ok": false,
+            "error": { "code": "VERSION", "message": "Protocol 2 isn't supported" }
+          }
+        }
+      ],
+      "sent": [{ "v": 2, "id": "#0", "method": "a", "args": [] }],
+      "settled": [{ "code": "VERSION" }],
+      "report": 1
+    }
+  ]
+}

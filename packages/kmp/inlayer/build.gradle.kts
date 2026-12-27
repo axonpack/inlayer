@@ -7,15 +7,16 @@ plugins {
     alias(libs.plugins.mavenPublish)
 }
 
-// The shared core in native/android: the resolver is plain Kotlin, so every target compiles it; the
-// interceptor, the files source and the transport compile into the Android target only.
+// The shared core in native/android: the resolver and the response builder are plain Kotlin, so every
+// target compiles them; the interceptor, the files source and the transport compile into the Android
+// target only.
 val nativeAndroid = rootDir.resolve("../../native/android/src/main/java/dev/axonpack/inlayer")
 val nativeCommonSources by tasks.registering(Sync::class) {
-    from(nativeAndroid) { include("RouteResolver.kt") }
+    from(nativeAndroid) { include("RouteResolver.kt", "Respond.kt") }
     into(layout.buildDirectory.dir("native/common"))
 }
 val nativeAndroidSources by tasks.registering(Sync::class) {
-    from(nativeAndroid) { exclude("RouteResolver.kt") }
+    from(nativeAndroid) { exclude("RouteResolver.kt", "Respond.kt") }
     into(layout.buildDirectory.dir("native/android"))
 }
 

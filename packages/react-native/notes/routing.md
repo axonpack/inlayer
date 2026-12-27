@@ -10,6 +10,7 @@ Serving the web build and resolving every path to the right file.
 - [x] App Router dynamic pages are exported once with a placeholder, which is swapped for the real value in the HTML and RSC payloads
 - [x] RSC payloads and segment prefetches resolve like their pages, so client navigation works
 - [x] Unknown paths get `404.html` with status 404
+- [x] A path with a `..` segment, a NUL or a backslash, once percent-decoded, gets `404.html` with status 404
 - [x] HTML responses carry the Content Security Policy from the route table
 - [x] Deep links open a path on a cold start and move the page in place when the app is running
 - [x] The ref's `navigate(path)` moves the page in place, even to the same path again
