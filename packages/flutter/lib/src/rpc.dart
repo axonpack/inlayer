@@ -68,10 +68,22 @@ class InlayerRpc {
   var _nextId = 0;
 
   /// A new document started in the main frame (the native core's `onLoad`, which always comes
-  /// before that document's messages): hold messages until it's ready. Calls sent to the old
-  /// document run into their timeout. Never call it from a page-started callback, which Android
-  /// also fires for history changes, after the page is ready.
-  void pageStarted() => _ready = false;
+  /// before that document's messages): hold messages until it's ready. Calls already sent to the
+  /// old document fail at once with `TIMEOUT`; queued ones go to the new document. Never call it
+  /// from a page-started callback, which Android also fires for history changes, after the page
+  /// is ready.
+  void pageStarted() {
+    _ready = false;
+    final queued = {for (final (id, _) in _queue) id};
+    final sent = _pending.keys.where((id) => !queued.contains(id)).toList();
+    for (final id in sent) {
+      _pending
+          .remove(id)!
+          .completeError(
+            const InlayerBridgeError('TIMEOUT', 'The page reloaded'),
+          );
+    }
+  }
 
   /// Calls [method] on the page and completes with its result.
   Future<Object?> call(String method, [List<Object?> args = const []]) {

@@ -97,7 +97,9 @@ method the contract lists that `handlers` lacks, and for each handler the contra
 Pass plain names to both: `send('showBanner', ['Saved'])` reaches the page's `showBanner` handler.
 Calls fail with an `InlayerBridgeError` whose `code`
 is `UNKNOWN_METHOD`, `HANDLER_FAILED`, `VERSION` or `TIMEOUT` (no answer in 30 seconds), or
-`UNAVAILABLE` when no `InlayerView` uses the controller.
+`UNAVAILABLE` when no `InlayerView` uses the controller. When the page reloads, a call it already got
+fails at once with `TIMEOUT` and the message `The page reloaded`, and a call still waiting for the
+page goes to the new one.
 
 `bundleOrigin()` returns the origin the bundle is served from: `inlayer://localhost` on iOS and
 `https://inlayer.localhost` on Android.

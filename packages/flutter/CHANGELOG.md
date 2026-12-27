@@ -1,3 +1,8 @@
+## Unreleased
+
+- A call the page already got fails at once with `TIMEOUT` ("The page reloaded") when the page
+  reloads, instead of waiting out the timeout. Calls still queued go to the new page.
+
 ## 0.3.0
 
 - Breaking: signals no longer carry `$` on the wire. A message with no `id` is a signal, and the

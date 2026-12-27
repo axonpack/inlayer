@@ -99,7 +99,8 @@ check both on every message. The page accepts messages only through the `__inlay
   in order. Calls from the host keep their timeout while they wait.
 - When the main frame starts loading a new document (a reload, or a navigation that isn't a
   same-document history change), the host marks the page not ready again. Calls already sent to the
-  old document fail with `TIMEOUT`.
+  old document fail at once with `TIMEOUT` and the message `The page reloaded`. Calls still in the
+  queue stay there and go to the new document.
 - The host learns about a new document from the load marker: the transport's document-start script
   posts the plain text `__inlayer:load` (not JSON) in the main frame, on the same channel and before
   any page script runs, so it always arrives before that document's `ready`. The native core's
@@ -145,6 +146,7 @@ loader sets the caller's timeout to the fixture's `timeoutMs`, and a host's app 
 | `{ "receive": text }`       | Hands the text to the caller as a message from the page's main frame           |
 | `{ "reply": n, "message" }` | Receives `message` with `id` set to the id of the `n`th call (counting from 0) |
 | `{ "advance": ms }`         | Moves the clock forward                                                        |
+| `{ "load": true }`          | Host only: the main frame started a new document (the load marker)             |
 
 `sent` lists the messages the caller sent, in order. The loader picks no id format: it replaces each
 `id` with `#n`, where `n` counts the distinct ids in the order they were first sent. `settled` has

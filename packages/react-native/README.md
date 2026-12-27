@@ -138,8 +138,9 @@ bridge.web.$showBanner("Saved");
 a type error. `bridge.web` has a `$` twin of every page method (`$showBanner`, `$cartCount`) that
 sends without waiting and returns `void`, and the page can do the same with the app's methods: its
 `$track("open")` runs your `track` handler and drops the result. Calls through `bridge.web` made
-before the page has loaded wait for it. A call still waiting for a reply
-when a new page loads fails with `TIMEOUT`.
+before the page has loaded wait for it. When the page reloads, a call it already got fails at once
+with `TIMEOUT` and the message `The page reloaded`, and a call still waiting to go out goes to the
+new page.
 
 ### `createBridge(options)`
 
@@ -221,7 +222,7 @@ Calls reject with an `InlayerError` whose `code` is one of:
 | ---------------- | ----------------------------------------------------------------------------- |
 | `UNKNOWN_METHOD` | The other side has no handler with that name.                                 |
 | `FORBIDDEN`      | The message came from a page that isn't on the app's origin, or from a frame. |
-| `TIMEOUT`        | No reply within `timeoutMs`.                                                  |
+| `TIMEOUT`        | No reply within `timeoutMs`, or the page reloaded before it replied.          |
 | `HANDLER_FAILED` | The handler threw. The message is the handler's.                              |
 | `VERSION`        | The page and the app speak different protocol versions.                       |
 

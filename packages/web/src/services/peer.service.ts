@@ -29,13 +29,15 @@ export function createPeer(options: PeerOptions) {
   let lastId = 0;
   const pending = new Map<
     string,
-    { resolve: (value: unknown) => void; reject: (error: unknown) => void }
+    { resolve: (value: unknown) => void; reject: (error: unknown) => void; sent: boolean }
   >();
 
+  /** Sends the message, or holds it until `ready`. Returns whether it went out. */
   const post = (message: Message) => {
     const text = JSON.stringify(message);
     if (queue) queue.push(text);
     else send(text);
+    return !queue;
   };
 
   const call = (method: string, args: unknown[]) =>
@@ -50,8 +52,9 @@ export function createPeer(options: PeerOptions) {
         pending.delete(id);
         fn(value);
       };
-      pending.set(id, { resolve: settle(resolve), reject: settle(reject) });
-      post({ v: PROTOCOL, id, method, args });
+      const entry = { resolve: settle(resolve), reject: settle(reject), sent: false };
+      pending.set(id, entry);
+      entry.sent = post({ v: PROTOCOL, id, method, args });
     });
 
   /** Sends `method` as a signal: no id, no answer. */
@@ -112,6 +115,7 @@ export function createPeer(options: PeerOptions) {
     const held = queue;
     queue = null;
     held.forEach(send);
+    for (const call of pending.values()) call.sent = true;
   }
 
   return {
@@ -122,9 +126,15 @@ export function createPeer(options: PeerOptions) {
     setHandlers: (next: Record<string, Fn>) => {
       handlers = next;
     },
-    /** Host only: a new document started loading, so hold messages until it sends `ready`. */
+    /**
+     * Host only: a new document started loading, so hold messages until it sends `ready`. Calls
+     * already sent to the old document fail at once with `TIMEOUT`; queued ones go to the new one.
+     */
     reset: () => {
-      if (options.waitForReady && !queue) queue = [];
+      if (!options.waitForReady) return;
+      queue ??= [];
+      for (const call of pending.values())
+        if (call.sent) call.reject(new InlayerError("TIMEOUT", "The page reloaded"));
     },
   };
 }

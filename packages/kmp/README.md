@@ -124,7 +124,7 @@ bridge.send("showBanner", "Saved") // doesn't wait
 ```
 
 - Calls and sends to the page wait until the page's bridge is ready, then go out in order.
-- A call fails with `BridgeException` when the page answers with an error, when no answer arrives within `timeout` (30 seconds by default), or when the page reloads first. `code` holds the error code from `spec/RPC.md`, such as `TIMEOUT` or `HANDLER_FAILED`.
+- A call fails with `BridgeException` when the page answers with an error, when no answer arrives within `timeout` (30 seconds by default), or at once when the page reloads after it got the call (`TIMEOUT`, with the message `The page reloaded`). A call still waiting for the page goes to the new one. `code` holds the error code from `spec/RPC.md`, such as `TIMEOUT` or `HANDLER_FAILED`.
 - Only the main frame on the app origin may call the app. Other frames and origins get `FORBIDDEN`, and unknown methods get `UNKNOWN_METHOD`.
 - The page's uncaught errors and promise rejections reach `bridge.onWebError`.
 - Use the bridge from the main thread.

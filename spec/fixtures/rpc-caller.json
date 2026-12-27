@@ -30,6 +30,23 @@
       "settled": [null, null]
     },
     {
+      "name": "a reload fails calls already sent and keeps queued ones for the new page",
+      "host": true,
+      "steps": [
+        { "receive": "{\"v\":1,\"ready\":true}" },
+        { "call": "a", "args": [] },
+        { "load": true },
+        { "call": "b", "args": [] },
+        { "load": true },
+        { "receive": "{\"v\":1,\"ready\":true}" }
+      ],
+      "sent": [
+        { "v": 1, "id": "#0", "method": "a", "args": [] },
+        { "v": 1, "id": "#1", "method": "b", "args": [] }
+      ],
+      "settled": [{ "code": "TIMEOUT" }, null]
+    },
+    {
       "name": "a signal has no id and never settles",
       "steps": [
         { "receive": "{\"v\":1,\"ready\":true}" },

@@ -44,7 +44,7 @@ public class Bridge(
 ) {
     private val handlers: MutableMap<String, suspend (JsonArray) -> JsonElement?> = mutableMapOf()
     private val pending = mutableMapOf<String, CompletableDeferred<JsonElement?>>()
-    private val queue = mutableListOf<String>()
+    private val queue = mutableListOf<Pair<String?, String>>() // (call id, text)
     private var ready = false
     private var nextId = 0
 
@@ -83,7 +83,7 @@ public class Bridge(
         val result = CompletableDeferred<JsonElement?>()
         pending[id] = result
         try {
-            post(message(id, method, args))
+            post(message(id, method, args), id)
             return withTimeout(timeout) { result.await() }
         } catch (_: TimeoutCancellationException) {
             throw BridgeException("TIMEOUT", "$method got no answer in $timeout")
@@ -124,10 +124,16 @@ public class Bridge(
     /** Reserved host-to-page signal: client-side navigation to [path]. */
     internal fun navigate(path: String) = post(message(null, "inlayer:navigate", listOf(JsonPrimitive(path))))
 
-    /** The main frame started loading a new document: hold messages until it's ready again. */
+    /**
+     * The main frame started loading a new document: hold messages until it's ready again. Calls
+     * already sent to the old document fail at once with `TIMEOUT`; queued ones go to the new one.
+     */
     internal fun pageStarted() {
         ready = false
-        pending.values.forEach { it.completeExceptionally(BridgeException("TIMEOUT", "The page reloaded")) }
+        val queued = queue.mapNotNull { it.first }.toSet()
+        pending.filterKeys { it !in queued }.values.forEach {
+            it.completeExceptionally(BridgeException("TIMEOUT", "The page reloaded"))
+        }
     }
 
     /**
@@ -196,7 +202,7 @@ public class Bridge(
 
     private fun markReady() {
         ready = true
-        queue.forEach { transport?.invoke(it) }
+        queue.forEach { transport?.invoke(it.second) }
         queue.clear()
     }
 
@@ -218,8 +224,11 @@ public class Bridge(
         }
     }
 
-    private fun post(text: String) {
-        if (ready) transport?.invoke(text) else queue += text
+    private fun post(
+        text: String,
+        id: String? = null,
+    ) {
+        if (ready) transport?.invoke(text) else queue += id to text
     }
 
     private fun message(
