@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Security: a path that climbs out of `inlayer-www` once percent-decoded (a `..` segment such as
+  `/..%2Fx`, a NUL or a backslash) gets `404.html` with status 404.
 - Breaking: the bridge protocol is now version 2. Update the page's `@inlayer/web` together with this
   package. A `ready` or reply from a page on another version is still read, so calls fail at once
   with `VERSION`, and `onWebError` gets `Protocol mismatch: …` once per page load.

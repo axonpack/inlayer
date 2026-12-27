@@ -20,8 +20,11 @@ object RouteResolver {
   private val pageSuffix = Regex("""^(.*?)(\.html|\.txt|/__next\.[^/]*\.txt)$""")
   private val safeValue = Regex("""^[A-Za-z0-9._~%/-]+$""")
   private val lastSegmentHasDot = Regex("""\.[^/]*$""")
+  // A path that, percent-decoded once, has a `..` segment, a NUL or a backslash (`spec/ROUTES.md`, step 0).
+  private val climbs = Regex("""(^|/|%2f)(\.|%2e){2}(/|%2f|$)|%00|%5c|\\|\u0000""", RegexOption.IGNORE_CASE)
 
   fun resolve(pathname: String, table: RouteTable, isFile: (String) -> Boolean): Resolution {
+    if (climbs.containsMatchIn(pathname)) return Resolution("/404.html", 404)
     var path = if (pathname.length > 1) pathname.trimEnd('/') else "/"
     if (path != "/" && isFile(path)) return Resolution(path, 200)
     if (path == "/") path = "/index"

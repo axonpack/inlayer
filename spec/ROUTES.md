@@ -139,6 +139,9 @@ The adapters fill it differently: `next` from Next's `routes-manifest.json`, `sp
 Given the request's percent-encoded path, the table, and `isFile(path)` from the file source, in
 that order in every port (`resolveRoute(path, table, isFile)`):
 
+0. Percent-decode the path once, as the file sources do. If any `/`-separated segment is then `..`,
+   or the path holds a NUL or a `\`, serve `/404.html` with status 404 (step 7). The decoded copy is
+   only checked: the steps below still get the path as it came.
 1. Strip trailing slashes, except for `/`. If the path isn't `/` and is a file, serve it.
 2. Treat `/` as `/index`.
 3. If the path ends in `.html`, `.txt` or `/__next.<anything>.txt`, split it into a base and that
