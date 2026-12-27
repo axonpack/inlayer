@@ -66,7 +66,10 @@ void main() {
       if (call.method != 'create') return null;
       final id = (call.arguments as Map)['id'];
       channel = 'inlayer/view_$id';
-      messenger.setMockMethodCallHandler(MethodChannel(channel), (_) async {});
+      messenger.setMockMethodCallHandler(
+        MethodChannel(channel),
+        (_) async => null,
+      );
       return id;
     });
     final errors = <String>[];
