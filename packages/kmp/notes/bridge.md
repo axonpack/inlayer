@@ -7,6 +7,7 @@ Calls between the page and the app, following `spec/RPC.md`.
 - [x] A signal from the page (`$track` on the page side) runs the `track` handler and drops its result; handler names never start with `$`
 - [x] Calls and signals to the page wait for the page's `ready`, then go out in order
 - [x] Calls time out after 30 seconds by default. A call the page already got fails at once with `TIMEOUT` when the page reloads; a queued call goes to the new page
+- [x] `timeouts` sets a timeout per page method; `Duration.ZERO` means none
 - [x] Only the main frame on the app origin may call; frames inside the page get `FORBIDDEN`
 - [x] The page's uncaught errors reach `onWebError`
 - [x] A handler's `BridgeException` with its own uppercase code reaches the page with that code; reserved and lowercase codes become `HANDLER_FAILED`

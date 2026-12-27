@@ -23,6 +23,11 @@ void main() {
             origin: origin,
             onWebError: (_) => reports++,
             timeout: Duration(milliseconds: fixture['timeoutMs'] as int),
+            timeouts: {
+              for (final MapEntry(:key, :value)
+                  in (fixture['timeouts'] as Map).entries)
+                key as String: Duration(milliseconds: value as int),
+            },
             send: (text) {
               final message = jsonDecode(text) as Map<String, Object?>;
               final id = message['id'];

@@ -40,13 +40,19 @@ class BridgeCallTest {
             val fixture = Json.parseToJsonElement(specFixtures.getValue("rpc-caller.json")).jsonObject
             val fixtureOrigin = fixture.getValue("origin").jsonPrimitive.content
             val timeoutMs = fixture.getValue("timeoutMs").jsonPrimitive.long
+            val timeouts =
+                fixture
+                    .getValue(
+                        "timeouts",
+                    ).jsonObject
+                    .mapValues { it.value.jsonPrimitive.long.milliseconds }
             for (case in fixture.getValue("cases").jsonArray.map { it.jsonObject }) {
                 val name = case.getValue("name").jsonPrimitive.content
                 val out = mutableListOf<JsonObject>()
                 val ids = mutableListOf<String>()
                 var reports = 0
                 val host =
-                    Bridge(timeout = timeoutMs.milliseconds).also {
+                    Bridge(timeout = timeoutMs.milliseconds, timeouts = timeouts).also {
                         it.origin = fixtureOrigin
                         it.onWebError = { _, _ -> reports++ }
                         it.transport = { text ->

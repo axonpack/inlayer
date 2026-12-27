@@ -8,7 +8,7 @@ Calls between the page and the app, over the protocol in `spec/RPC.md`.
 - [x] Only own keys of `native` can be called
 - [x] Only the main frame on the app's origin can call; anything else gets `FORBIDDEN`
 - [x] Every message carries a protocol version; a mismatch gets `VERSION`
-- [x] Calls time out after 30 seconds by default
+- [x] Calls time out after 30 seconds by default; `timeouts` sets one per method, and `0` means none
 - [x] The page's uncaught errors and rejections reach `onWebError`
 - [x] A handler's error with its own uppercase `code` reaches the caller with that code; reserved and lowercase codes become `HANDLER_FAILED`
 - [x] Messages are JSON; nothing is evaluated as code

@@ -128,7 +128,7 @@ bridge.send("showBanner", "Saved") // doesn't wait
 ```
 
 - Calls and sends to the page wait until the page's bridge is ready, then go out in order.
-- A call fails with `BridgeException` when the page answers with an error, when no answer arrives within `timeout` (30 seconds by default), or at once when the page reloads after it got the call (`TIMEOUT`, with the message `The page reloaded`). A call still waiting for the page goes to the new one. `code` holds the error code from `spec/RPC.md`, such as `TIMEOUT` or `HANDLER_FAILED`, or the page handler's own uppercase code.
+- A call fails with `BridgeException` when the page answers with an error, when no answer arrives within `timeout` (30 seconds by default, or the method's entry in `timeouts`, where `Duration.ZERO` means no limit), or at once when the page reloads after it got the call (`TIMEOUT`, with the message `The page reloaded`). A call still waiting for the page goes to the new one. `code` holds the error code from `spec/RPC.md`, such as `TIMEOUT` or `HANDLER_FAILED`, or the page handler's own uppercase code.
 - A handler fails a call with its own code by throwing `BridgeException("OUT_OF_STOCK", "Sold out")`. An uppercase code that isn't one of the protocol's reaches the page as it is; any other code, and any other exception, becomes `HANDLER_FAILED` with the exception's message.
 - Only the main frame on the app origin may call the app. Other frames and origins get `FORBIDDEN`, and unknown methods get `UNKNOWN_METHOD`.
 - The page's uncaught errors and promise rejections reach `bridge.onWebError`. So does `Protocol mismatch: the page speaks 1 and the app speaks 2. …`, once per page load, when the page was built with another protocol version. Upgrade the page's `@inlayer/web` together with this package.
@@ -183,17 +183,18 @@ Shows the bundled `inlayer-www` folder from the app origin, opening at `state.in
 
 ### `Bridge`
 
-| Member                                                                    | What it does                                                                                                    |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `Bridge(timeout: Duration = 30.seconds)`                                  | Creates a bridge. `timeout` applies to calls to the page                                                        |
-| `handle(method) { … }`                                                    | Registers a method the page can call. Read arguments with `arg<T>(index)`; return the value, or `Unit` for none |
-| `handleJson(method) { args: JsonArray -> JsonElement? }`                  | The same with raw JSON; return null for no value                                                                |
-| `call<R>(method)`, `call<A, R>(method, a)`, `call<A, B, R>(method, a, b)` | Calls a page method and returns its value. Suspends                                                             |
-| `callJson(method, args: List<JsonElement>): JsonElement?`                 | The same with raw JSON                                                                                          |
-| `send(method)`, `send<A>(method, a)`                                      | Sends a page method without waiting, as a signal                                                                |
-| `sendJson(method, args: List<JsonElement>)`                               | The same with raw JSON                                                                                          |
-| `onWebError: ((message: String, stack: String?) -> Unit)?`                | Receives the page's uncaught errors and rejections, and a protocol mismatch once per page load                  |
-| `timeout: Duration`                                                       | How long a call waits for the page                                                                              |
+| Member                                                                                 | What it does                                                                                                                             |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `Bridge(timeout: Duration = 30.seconds, timeouts: Map<String, Duration> = emptyMap())` | Creates a bridge. `timeout` applies to calls to the page; `timeouts` overrides it per method, and `Duration.ZERO` there means no timeout |
+| `handle(method) { … }`                                                                 | Registers a method the page can call. Read arguments with `arg<T>(index)`; return the value, or `Unit` for none                          |
+| `handleJson(method) { args: JsonArray -> JsonElement? }`                               | The same with raw JSON; return null for no value                                                                                         |
+| `call<R>(method)`, `call<A, R>(method, a)`, `call<A, B, R>(method, a, b)`              | Calls a page method and returns its value. Suspends                                                                                      |
+| `callJson(method, args: List<JsonElement>): JsonElement?`                              | The same with raw JSON                                                                                                                   |
+| `send(method)`, `send<A>(method, a)`                                                   | Sends a page method without waiting, as a signal                                                                                         |
+| `sendJson(method, args: List<JsonElement>)`                                            | The same with raw JSON                                                                                                                   |
+| `onWebError: ((message: String, stack: String?) -> Unit)?`                             | Receives the page's uncaught errors and rejections, and a protocol mismatch once per page load                                           |
+| `timeout: Duration`                                                                    | How long a call waits for the page                                                                                                       |
+| `timeouts: Map<String, Duration>`                                                      | Per-method timeouts that override `timeout`                                                                                              |
 
 Method names match `^[A-Za-z_][A-Za-z0-9_]*$`. `handle`, `call` and `send` throw `IllegalArgumentException` for other names, including any name that starts with `$`.
 

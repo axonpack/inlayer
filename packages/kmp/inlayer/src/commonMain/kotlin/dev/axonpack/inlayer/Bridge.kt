@@ -42,9 +42,13 @@ public class BridgeException(
  * [handle], call the page's methods with [call], and send any of them without waiting with [send] (a
  * signal, with no id). A signal from the page runs its handler and drops the result.
  * Arguments and results go through kotlinx.serialization. Use it from the main thread.
+ *
+ * Calls to the page fail after [timeout], or after the method's entry in [timeouts], where
+ * [Duration.ZERO] means no timeout: `Bridge(timeouts = mapOf("confirmPayment" to Duration.ZERO))`.
  */
 public class Bridge(
     public val timeout: Duration = 30.seconds,
+    public val timeouts: Map<String, Duration> = emptyMap(),
 ) {
     private val handlers: MutableMap<String, suspend (JsonArray) -> JsonElement?> = mutableMapOf()
     private val pending = mutableMapOf<String, CompletableDeferred<JsonElement?>>()
@@ -78,7 +82,7 @@ public class Bridge(
         noinline handler: suspend Args.() -> R,
     ): Unit = handleJson(method) { encode(Args(it).handler()) }
 
-    /** Calls the page's [method] and waits for its value. Throws [BridgeException] on an error reply or [timeout]. */
+    /** Calls the page's [method] and waits for its value. Throws [BridgeException] on an error reply or a timeout. */
     public suspend fun callJson(
         method: String,
         args: List<JsonElement> = emptyList(),
@@ -89,9 +93,10 @@ public class Bridge(
         pending[id] = result
         try {
             post(message(id, method, args), id)
-            return withTimeout(timeout) { result.await() }
+            val limit = timeouts[method] ?: timeout
+            return if (limit == Duration.ZERO) result.await() else withTimeout(limit) { result.await() }
         } catch (_: TimeoutCancellationException) {
-            throw BridgeException("TIMEOUT", "$method got no answer in $timeout")
+            throw BridgeException("TIMEOUT", "$method got no answer in ${timeouts[method] ?: timeout}")
         } finally {
             pending.remove(id)
         }

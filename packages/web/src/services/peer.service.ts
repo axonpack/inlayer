@@ -10,6 +10,8 @@ export type PeerOptions = {
   /** Hands a message's text to the transport. */
   send: (text: string) => void;
   timeoutMs?: number;
+  /** Per-method timeouts in ms that override `timeoutMs`. `0` means no timeout. */
+  timeouts?: Record<string, number | undefined>;
   /** Host only: hold outgoing messages until the page sends `ready`. */
   waitForReady?: boolean;
   /** Host only: the app origin. Calls from another origin or a frame inside the page are refused. */
@@ -46,10 +48,17 @@ export function createPeer(options: PeerOptions) {
   const call = (method: string, args: unknown[]) =>
     new Promise<unknown>((resolve, reject) => {
       const id = String(++lastId);
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        reject(new InlayerError("TIMEOUT", `${method} got no answer in ${timeoutMs} ms`));
-      }, timeoutMs);
+      const ms =
+        options.timeouts && Object.hasOwn(options.timeouts, method)
+          ? options.timeouts[method]!
+          : timeoutMs;
+      const timer =
+        ms > 0
+          ? setTimeout(() => {
+              pending.delete(id);
+              reject(new InlayerError("TIMEOUT", `${method} got no answer in ${ms} ms`));
+            }, ms)
+          : undefined;
       const settle = (fn: (value: unknown) => void) => (value: unknown) => {
         clearTimeout(timer);
         pending.delete(id);

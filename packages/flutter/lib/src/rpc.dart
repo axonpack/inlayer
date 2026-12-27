@@ -65,6 +65,7 @@ class InlayerRpc {
     this.onCall,
     this.onWebError,
     this.timeout = const Duration(seconds: 30),
+    this.timeouts = const {},
   });
 
   /// The app origin. Messages from anywhere else are refused.
@@ -77,6 +78,9 @@ class InlayerRpc {
   void Function(InlayerBridgeCall call)? onCall;
   void Function(InlayerWebError error)? onWebError;
   final Duration timeout;
+
+  /// Per-method timeouts that override [timeout]. [Duration.zero] means no timeout.
+  final Map<String, Duration> timeouts;
 
   bool _ready = false;
   bool _reported = false;
@@ -111,19 +115,22 @@ class InlayerRpc {
     );
     final id = '${++_nextId}';
     final completer = _pending[id] = Completer<Object?>();
-    final timer = Timer(timeout, () {
-      _queue.removeWhere((entry) => entry.$1 == id);
-      _pending
-          .remove(id)
-          ?.completeError(
-            InlayerBridgeError(
-              'TIMEOUT',
-              'The page didn\'t answer $method in time',
-            ),
-          );
-    });
+    final limit = timeouts[method] ?? timeout;
+    final timer = limit == Duration.zero
+        ? null
+        : Timer(limit, () {
+            _queue.removeWhere((entry) => entry.$1 == id);
+            _pending
+                .remove(id)
+                ?.completeError(
+                  InlayerBridgeError(
+                    'TIMEOUT',
+                    'The page didn\'t answer $method in time',
+                  ),
+                );
+          });
     _post(id, {'v': protocolVersion, 'id': id, 'method': method, 'args': args});
-    return completer.future.whenComplete(timer.cancel);
+    return completer.future.whenComplete(() => timer?.cancel());
   }
 
   /// Sends [method] to the page as a signal: no id, no answer, nothing to wait for.

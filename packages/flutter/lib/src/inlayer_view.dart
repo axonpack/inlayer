@@ -32,7 +32,7 @@ class InlayerController {
   _InlayerViewState? _state;
 
   /// Calls [method] on the page and completes with its result. Calls wait for the page to load, and
-  /// time out after 30 seconds.
+  /// time out after 30 seconds unless the view's `timeouts` says otherwise.
   Future<Object?> call(String method, [List<Object?> args = const []]) {
     final state = _state;
     if (state == null) {
@@ -70,6 +70,7 @@ class InlayerView extends StatefulWidget {
     this.onWebError,
     this.devServerUrl,
     this.media = InlayerMediaPolicy.prompt,
+    this.timeouts = const {},
   });
 
   /// Path to open, for example `/items/123`. Changing it later navigates the page in place.
@@ -100,6 +101,11 @@ class InlayerView extends StatefulWidget {
   /// What the page may do with the camera and microphone.
   final InlayerMediaPolicy media;
 
+  /// Per-method timeouts for the controller's calls to the page, overriding the 30-second default,
+  /// such as `{'confirmPayment': Duration.zero}`. [Duration.zero] means no timeout. Read once, when
+  /// the view is created.
+  final Map<String, Duration> timeouts;
+
   @override
   State<InlayerView> createState() => _InlayerViewState();
 }
@@ -114,6 +120,7 @@ class _InlayerViewState extends State<InlayerView> {
     handlers: widget.handlers,
     onCall: widget.onBridgeCall,
     onWebError: widget.onWebError,
+    timeouts: widget.timeouts,
   );
   MethodChannel? _channel;
   var _canGoBack = false;

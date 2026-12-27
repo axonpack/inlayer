@@ -97,7 +97,7 @@ protocol and always sent as signals:
 | `FORBIDDEN`      | host      | The call came from another origin or from a frame inside the page                                                 |
 | `HANDLER_FAILED` | receiver  | The handler threw or rejected without an app code (see below). `message` is the error's message                   |
 | `VERSION`        | receiver  | `v` isn't a version the receiver speaks (see "Versions")                                                          |
-| `TIMEOUT`        | caller    | No answer in time (30 seconds by default). The call is dropped                                                    |
+| `TIMEOUT`        | caller    | No answer in time (30 seconds by default, see "Timeouts"). The call is dropped                                    |
 | `UNAVAILABLE`    | caller    | The page called the host outside an app (no `__inlayerTransport`). The call fails at once                         |
 
 A handler can fail a call with its own code: when the thrown error has a string `code` that matches
@@ -109,6 +109,13 @@ with a code is `InlayerError` in `@inlayer/web` (any thrown object with a string
 
 The receiver checks in this order: version, origin and frame, method, handler. A failed check on a
 call with an `id` gets an error reply. A failed check on a signal is dropped.
+
+### Timeouts
+
+Each caller has a default timeout (30 seconds) and a `timeouts` map from method name to
+milliseconds (a `Duration` in Flutter and KMP) that overrides it for that method. `0` means the call
+waits for its answer however long it takes; it still fails with `TIMEOUT` when the page reloads.
+Signals never time out.
 
 ## Origin and frame checks
 
@@ -165,7 +172,8 @@ when the case gives one. The receiver's app origin is the fixture's
 
 `fixtures/rpc-caller.json` runs a caller through a list of steps and checks what it sent and how each
 call settled. Every host runs every case. The page runs only the cases without `"host": true`. The
-loader sets the caller's timeout to the fixture's `timeoutMs`, and a host's app origin to `origin`.
+loader sets the caller's timeout to the fixture's `timeoutMs`, its `timeouts` map to the fixture's
+`timeouts`, and a host's app origin to `origin`.
 
 | Step                        | What the loader does                                                           |
 | --------------------------- | ------------------------------------------------------------------------------ |

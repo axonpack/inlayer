@@ -40,6 +40,7 @@ describe.each([
       onMismatch: (version) => reports.push(version),
       handlers: {},
       timeoutMs: fixture.timeoutMs,
+      timeouts: fixture.timeouts,
       waitForReady: host,
       origin: host ? fixture.origin : undefined,
       send: (text) => {

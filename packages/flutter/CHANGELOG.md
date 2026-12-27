@@ -1,5 +1,7 @@
 ## Unreleased
 
+- `InlayerView(timeouts: {...})` sets a timeout per page method for the controller's calls;
+  `Duration.zero` means no timeout.
 - A handler that throws `InlayerBridgeError` with its own uppercase code, such as
   `InlayerBridgeError('OUT_OF_STOCK', 'Sold out')`, fails the page's call with that code. Protocol
   codes and lowercase codes still arrive as `HANDLER_FAILED`.

@@ -96,6 +96,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
+Calls to the app wait 30 seconds before they fail with `TIMEOUT`. `timeoutMs` changes that for every
+call, and `timeouts` changes it per method, keyed by the contract's `native` methods:
+`inlayer<AppBridge>({ web, timeouts: { pickPhoto: 0 } })`. `0` means no limit. The first call to
+`inlayer` sets both.
+
 During the static export `inlayer` runs on the server too, where it returns a bridge that isn't
 available, so nothing breaks.
 
@@ -108,7 +113,7 @@ is one of:
 | `FORBIDDEN`      | The app refused the call: it came from another origin or a frame in the page |
 | `HANDLER_FAILED` | The handler threw. `message` is its error message                            |
 | `VERSION`        | The two sides speak different protocol versions                              |
-| `TIMEOUT`        | No answer within `timeoutMs` (30 seconds by default)                         |
+| `TIMEOUT`        | No answer in time (`timeoutMs`, or the method's entry in `timeouts`)         |
 | `UNAVAILABLE`    | The page isn't running inside an app                                         |
 
 A handler can also fail with its own code. When it throws an error with an uppercase `code` that isn't

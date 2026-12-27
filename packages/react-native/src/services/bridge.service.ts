@@ -6,6 +6,8 @@ export type BridgeOptions<C extends AnyContract> = {
   native: Handlers<C["native"]>;
   /** How long a call to the page waits before it fails with `TIMEOUT`. */
   timeoutMs?: number;
+  /** Per-method timeouts in ms that override `timeoutMs`, such as `{ confirmPayment: 0 }`. `0` means no timeout. */
+  timeouts?: { [K in keyof C["web"]]?: number };
   /** Errors the page didn't catch. */
   onWebError?: (error: { message: string; stack?: string }) => void;
 };
@@ -42,6 +44,7 @@ export function createBridge<C extends AnyContract>(options: BridgeOptions<C>): 
     },
     send: (text) => target.send?.(text),
     timeoutMs: options.timeoutMs,
+    timeouts: options.timeouts,
     waitForReady: true,
     onMismatch: (version) => options.onWebError?.({ message: mismatchMessage("page", version) }),
   });

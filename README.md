@@ -60,7 +60,7 @@ package together.
 | Typed calls both ways, `$` signals, protocol version check | Yes                | Yes     | Yes |
 | Calls lost to a reload fail with `TIMEOUT`                 | Yes                | Yes     | Yes |
 | Error code from a thrown error                             | Yes                | Yes     | Yes |
-| Timeout per method                                         | 1.0                | 1.0     | 1.0 |
+| Timeout per method                                         | Yes                | Yes     | Yes |
 | Go back, with the Android back button and iOS swipe-back   | Yes                | Yes     | Yes |
 | `navigate(path)`                                           | Yes                | 1.0     | Yes |
 | Reload                                                     | Yes                | Yes     | 1.0 |

@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
 
+import type { InlayerOptions } from "../../services/web-bridge.service.js";
 import type { Caller, Handlers, InlayerContract } from "../contract.type.js";
 
 // Checked by `check-types`; the runtime part only keeps Vitest happy.
@@ -59,5 +60,14 @@ describe("InlayerContract", () => {
       web: Record<string, never>;
     }>;
     expectTypeOf<BadSignal>().not.toBeNever();
+  });
+
+  it("keys per-method timeouts by the app's methods", () => {
+    const timeouts: InlayerOptions<AppBridge>["timeouts"] = {
+      getUser: 0,
+      // @ts-expect-error not a method of the app
+      cartCount: 5,
+    };
+    expectTypeOf(timeouts).not.toBeNever();
   });
 });

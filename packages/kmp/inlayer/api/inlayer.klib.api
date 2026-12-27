@@ -40,10 +40,12 @@ final class dev.axonpack.inlayer/Args { // dev.axonpack.inlayer/Args|null[0]
 }
 
 final class dev.axonpack.inlayer/Bridge { // dev.axonpack.inlayer/Bridge|null[0]
-    constructor <init>(kotlin.time/Duration = ...) // dev.axonpack.inlayer/Bridge.<init>|<init>(kotlin.time.Duration){}[0]
+    constructor <init>(kotlin.time/Duration = ..., kotlin.collections/Map<kotlin/String, kotlin.time/Duration> = ...) // dev.axonpack.inlayer/Bridge.<init>|<init>(kotlin.time.Duration;kotlin.collections.Map<kotlin.String,kotlin.time.Duration>){}[0]
 
     final val timeout // dev.axonpack.inlayer/Bridge.timeout|{}timeout[0]
         final fun <get-timeout>(): kotlin.time/Duration // dev.axonpack.inlayer/Bridge.timeout.<get-timeout>|<get-timeout>(){}[0]
+    final val timeouts // dev.axonpack.inlayer/Bridge.timeouts|{}timeouts[0]
+        final fun <get-timeouts>(): kotlin.collections/Map<kotlin/String, kotlin.time/Duration> // dev.axonpack.inlayer/Bridge.timeouts.<get-timeouts>|<get-timeouts>(){}[0]
 
     final var onWebError // dev.axonpack.inlayer/Bridge.onWebError|{}onWebError[0]
         final fun <get-onWebError>(): kotlin/Function2<kotlin/String, kotlin/String?, kotlin/Unit>? // dev.axonpack.inlayer/Bridge.onWebError.<get-onWebError>|<get-onWebError>(){}[0]

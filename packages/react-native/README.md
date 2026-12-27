@@ -151,6 +151,7 @@ new page.
 | ------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `native`     | the contract's `native` methods | What the page can call. Arguments and results must be JSON values.                                                                                                |
 | `timeoutMs`  | `number`                        | How long a call to the page waits before `TIMEOUT`. Default 30000.                                                                                                |
+| `timeouts`   | `{ [method]?: number }`         | Per-method timeouts in ms for calls to the page, keyed by the contract's `web` methods. `0` means no timeout.                                                     |
 | `onWebError` | `({ message, stack? }) => void` | Called with errors the page didn't catch, once per page load when the page speaks another protocol version, and when the view reloads after its renderer stopped. |
 
 It returns `{ web }`, whose methods call the page's handlers and whose `$` twins send to them
@@ -238,13 +239,13 @@ reloaded page has finished loading, the view doesn't reload again and `onWebErro
 
 Calls reject with an `InlayerError` whose `code` is one of:
 
-| Code             | When                                                                          |
-| ---------------- | ----------------------------------------------------------------------------- |
-| `UNKNOWN_METHOD` | The other side has no handler with that name.                                 |
-| `FORBIDDEN`      | The message came from a page that isn't on the app's origin, or from a frame. |
-| `TIMEOUT`        | No reply within `timeoutMs`, or the page reloaded before it replied.          |
-| `HANDLER_FAILED` | The handler threw. The message is the handler's.                              |
-| `VERSION`        | The page and the app speak different protocol versions.                       |
+| Code             | When                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ |
+| `UNKNOWN_METHOD` | The other side has no handler with that name.                                                                |
+| `FORBIDDEN`      | The message came from a page that isn't on the app's origin, or from a frame.                                |
+| `TIMEOUT`        | No reply in time (`timeoutMs`, or the method's entry in `timeouts`), or the page reloaded before it replied. |
+| `HANDLER_FAILED` | The handler threw. The message is the handler's.                                                             |
+| `VERSION`        | The page and the app speak different protocol versions.                                                      |
 
 A handler can fail with its own code: throw an error with an uppercase `code` that isn't in the table,
 for example `throw new InlayerError("OUT_OF_STOCK", "Sold out")` (`InlayerError` comes from

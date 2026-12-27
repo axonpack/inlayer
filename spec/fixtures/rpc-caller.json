@@ -2,6 +2,7 @@
   "version": 1,
   "origin": "https://inlayer.localhost",
   "timeoutMs": 1000,
+  "timeouts": { "quick": 100, "upload": 0 },
   "cases": [
     {
       "name": "a host holds calls and signals until the page is ready",
@@ -107,6 +108,27 @@
       ],
       "sent": [{ "v": 2, "id": "#0", "method": "slow", "args": [] }],
       "settled": [{ "code": "TIMEOUT" }]
+    },
+    {
+      "name": "a method in timeouts fails with TIMEOUT after its own time",
+      "steps": [
+        { "receive": "{\"v\":2,\"ready\":true}" },
+        { "call": "quick", "args": [] },
+        { "advance": 100 }
+      ],
+      "sent": [{ "v": 2, "id": "#0", "method": "quick", "args": [] }],
+      "settled": [{ "code": "TIMEOUT" }]
+    },
+    {
+      "name": "a 0 in timeouts means the call waits without a limit",
+      "steps": [
+        { "receive": "{\"v\":2,\"ready\":true}" },
+        { "call": "upload", "args": [] },
+        { "advance": 5000 },
+        { "reply": 0, "message": { "v": 2, "ok": true, "value": "done" } }
+      ],
+      "sent": [{ "v": 2, "id": "#0", "method": "upload", "args": [] }],
+      "settled": [{ "value": "done" }]
     },
     {
       "name": "a reply for an unknown id is ignored",

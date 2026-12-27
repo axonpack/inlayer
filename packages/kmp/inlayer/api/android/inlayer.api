@@ -7,12 +7,13 @@ public final class dev/axonpack/inlayer/Args {
 public final class dev/axonpack/inlayer/Bridge {
 	public static final field $stable I
 	public fun <init> ()V
-	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun callJson (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun callJson$default (Ldev/axonpack/inlayer/Bridge;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun getOnWebError ()Lkotlin/jvm/functions/Function2;
 	public final fun getTimeout-UwyO8pc ()J
+	public final fun getTimeouts ()Ljava/util/Map;
 	public final fun handleJson (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
 	public final fun send (Ljava/lang/String;)V
 	public final fun sendJson (Ljava/lang/String;Ljava/util/List;)V
