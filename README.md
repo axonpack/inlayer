@@ -125,7 +125,8 @@ packs both packages and runs `npm publish --dry-run` without tagging anything.
 
 Every package shares one version. Changesets bumps `@inlayer/web` and `@inlayer/react-native`
 together, and the Version Packages PR runs `scripts/versions.sh sync`, which writes the same version
-into `packages/flutter/pubspec.yaml` and `VERSION_NAME` in `packages/kmp/gradle.properties`, and
+into `packages/flutter/pubspec.yaml`, `VERSION_NAME` in `packages/kmp/gradle.properties` and the
+setup snippet in `packages/kmp/README.md`, and
 renames a leading `## Unreleased` in `packages/flutter/CHANGELOG.md` to that version. CI runs
 `scripts/versions.sh` and fails when any of the four differ. Add Flutter notes under
 `## Unreleased` as changes land.

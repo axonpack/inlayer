@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Keeps every inlayer package on one version. `check` (the default) exits 1 when the npm, pub and
-# Maven versions differ; `sync` writes the @inlayer/web version into pubspec.yaml and
-# gradle.properties, and renames a leading `## Unreleased` in the Flutter CHANGELOG to that version
+# Maven versions differ; `sync` writes the @inlayer/web version into pubspec.yaml,
+# gradle.properties and the KMP README's setup snippet, and renames a leading `## Unreleased` in
+# the Flutter CHANGELOG to that version
 # (the Version Packages PR runs it after `changeset version`).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,6 +10,7 @@ cd "$(dirname "$0")/.."
 pubspec=packages/flutter/pubspec.yaml
 gradle=packages/kmp/gradle.properties
 changelog=packages/flutter/CHANGELOG.md
+kmpreadme=packages/kmp/README.md
 web=$(node -p "require('./packages/web/package.json').version")
 
 case "${1:-check}" in
@@ -16,7 +18,8 @@ case "${1:-check}" in
     sed -i.bak "s/^version: .*/version: $web/" "$pubspec"
     sed -i.bak "s/^VERSION_NAME=.*/VERSION_NAME=$web/" "$gradle"
     sed -i.bak "1s/^## Unreleased$/## $web/" "$changelog"
-    rm "$pubspec.bak" "$gradle.bak" "$changelog.bak"
+    sed -i.bak "s|dev.axonpack:inlayer:[^\"]*\"|dev.axonpack:inlayer:$web\"|" "$kmpreadme"
+    rm "$pubspec.bak" "$gradle.bak" "$changelog.bak" "$kmpreadme.bak"
     ;;
   check)
     versions="packages/web/package.json $web
