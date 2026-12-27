@@ -7,9 +7,28 @@ export type RouteTarget = "web" | "native" | "external";
 /** Checked in order; the first rule whose `match` fits the path (or full URL) decides. */
 export type RouteRule = { match: RegExp; target: RouteTarget };
 
-export type InlayerViewProps = Omit<
+/** The web view props InlayerView passes through. The rest would bypass routing or the bridge. */
+export type InlayerViewProps = Pick<
   WebViewProps,
-  "source" | "originWhitelist" | "mediaCapturePermissionGrantType"
+  | "style"
+  | "containerStyle"
+  | "testID"
+  | "onLoadStart"
+  | "onLoadEnd"
+  | "onLoadProgress"
+  | "onError"
+  | "onHttpError"
+  | "injectedJavaScriptBeforeContentLoaded"
+  | "onMessage"
+  | "webviewDebuggingEnabled"
+  | "bounces"
+  | "pullToRefreshEnabled"
+  | "allowsBackForwardNavigationGestures"
+  | "textZoom"
+  | "keyboardDisplayRequiresUserAction"
+  | "onRenderProcessGone"
+  | "onContentProcessDidTerminate"
+  | "onNavigationStateChange"
 > & {
   /** Path to open, for example `/items/123`. Changing it later moves the page in place. */
   path?: string;
