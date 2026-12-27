@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Keeps every inlayer package on one version. `check` (the default) exits 1 when the npm, pub and
+# Maven versions differ; `sync` writes the @inlayer/web version into pubspec.yaml and
+# gradle.properties (the Version Packages PR runs it after `changeset version`).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+pubspec=packages/flutter/pubspec.yaml
+gradle=packages/kmp/gradle.properties
+web=$(node -p "require('./packages/web/package.json').version")
+
+case "${1:-check}" in
+  sync)
+    sed -i.bak "s/^version: .*/version: $web/" "$pubspec"
+    sed -i.bak "s/^VERSION_NAME=.*/VERSION_NAME=$web/" "$gradle"
+    rm "$pubspec.bak" "$gradle.bak"
+    ;;
+  check)
+    versions="packages/web/package.json $web
+packages/react-native/package.json $(node -p "require('./packages/react-native/package.json').version")
+$pubspec $(sed -n 's/^version: //p' "$pubspec")
+$gradle $(sed -n 's/^VERSION_NAME=//p' "$gradle")"
+    if [ "$(cut -d' ' -f2 <<<"$versions" | sort -u | wc -l)" -ne 1 ]; then
+      echo "The packages must share one version:" >&2
+      echo "$versions" >&2
+      exit 1
+    fi
+    ;;
+  *)
+    echo "Usage: scripts/versions.sh [check|sync]" >&2
+    exit 2
+    ;;
+esac
