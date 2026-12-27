@@ -74,24 +74,37 @@ At `expo prebuild` the plugin:
 
 Run `expo prebuild` again after each web build.
 
-### Without the config plugin
+### Without Expo
 
-Do the same by hand:
+A bare React Native app has no `expo prebuild`, so do by hand what the plugin does. Neither the
+package nor the view needs Expo: `expo` is an optional peer dependency, and the native code links
+through React Native's autolinking (run `pod install` in `ios` after installing).
 
-- Copy the web build to `android/app/src/main/assets/inlayer-www` and add it to the iOS app target as
-  a folder reference named `inlayer-www`. Rename `*.inlayer.html` files to `*.html`.
-- Declare `android.permission.INTERNET`.
-- For `getUserMedia` on iOS, add `NSCameraUsageDescription` and `NSMicrophoneUsageDescription` to
-  `Info.plist`.
-- In `android/app/build.gradle`, set a pattern without `<dir>_*`:
+1. Build the web app with `inlayer build`. The export must hold `_inlayer/routes.json`.
+2. Android: copy the export into `android/app/src/main/assets/inlayer-www`, and delete any
+   `*.inlayer.html` file after copying it over its `*.html` twin (`index.inlayer.html` replaces
+   `index.html`).
+3. iOS: copy the export to a folder named `inlayer-www` next to the Xcode project, with the same
+   `.inlayer.html` swap, and drag it into the app target as a folder reference ("Create folder
+   references", the blue folder), so the paths are kept and the folder is in the target's "Copy
+   Bundle Resources".
+4. Android: declare `android.permission.INTERNET` in `AndroidManifest.xml`.
+5. Android: in `android/app/build.gradle`, set a pattern without `<dir>_*`, so `_inlayer/` and
+   `_next/` reach the APK:
 
-  ```groovy
-  android {
-    androidResources {
-      ignoreAssetsPattern = "!.svn:!.cvs:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
-    }
-  }
-  ```
+   ```groovy
+   android {
+     androidResources {
+       ignoreAssetsPattern = "!.svn:!.cvs:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
+     }
+   }
+   ```
+
+6. iOS, for `getUserMedia`: add `NSCameraUsageDescription` and `NSMicrophoneUsageDescription` to
+   `Info.plist`.
+
+Repeat steps 2 and 3 after each web build. Keep a script for it, because a stale `inlayer-www`
+serves the old pages.
 
 ## Show the web app
 
@@ -224,8 +237,10 @@ from `@inlayer/web`.
 - A path on the app's origin loads in the web view unless a rule says otherwise.
 - A URL on any other origin opens in the system browser unless a rule says otherwise.
 - A `native` rule only sees full page loads, so use it for paths the web app doesn't have: a Next
-  `Link` to a missing page falls back to a full load, which the rule catches. Frames inside the page
-  are never redirected.
+  `Link` to a missing page falls back to a full load, which the rule catches. A client-side router
+  navigation (Next's `Link`, React Router) never reaches the rules, so for a path a rule owns, link
+  with a plain `<a>`, call `location.assign`, or add a bridge method. Frames inside the page are
+  never redirected.
 - `window.open()` and links with `target="_blank"` don't open a second web view. The URL goes
   through these rules like any navigation, so a page of the app opens in place.
 
