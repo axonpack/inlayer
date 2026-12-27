@@ -54,4 +54,36 @@ void main() {
       },
     );
   }
+
+  testWidgets('reports a renderer crash from the platform view to onWebError', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    late String channel;
+    messenger.setMockMethodCallHandler(SystemChannels.platform_views, (
+      call,
+    ) async {
+      if (call.method != 'create') return null;
+      final id = (call.arguments as Map)['id'];
+      channel = 'inlayer/view_$id';
+      messenger.setMockMethodCallHandler(MethodChannel(channel), (_) async {});
+      return id;
+    });
+    final errors = <String>[];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: InlayerView(onWebError: (e) => errors.add(e.message)),
+      ),
+    );
+    await tester.pump();
+    await messenger.handlePlatformMessage(
+      channel,
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('webError', 'renderer stopped'),
+      ),
+      (_) {},
+    );
+    expect(errors, ['renderer stopped']);
+  });
 }

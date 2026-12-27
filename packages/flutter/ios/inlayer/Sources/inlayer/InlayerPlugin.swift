@@ -105,6 +105,13 @@ final class InlayerPlatformView: NSObject, FlutterPlatformView, WKNavigationDele
     }
   }
 
+  /// Like `webViewWebContentProcessDidTerminate` in React Native's `InlayerWebViewImpl.m`, plus the reload (D11).
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    let url = webView.url?.absoluteString ?? ""
+    webView.reload()
+    channel.invokeMethod("webError", arguments: "The web view's renderer stopped; reloaded \(url)")
+  }
+
   func webView(
     _ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
     initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,

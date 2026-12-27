@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -14,6 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,85 +55,112 @@ public actual fun InlayerView(
             picking = null
         }
     val origin = InlayerRequestInterceptor.ORIGIN
+    // A dead renderer takes its WebView with it, so a crash swaps in a new one on the same path (D11).
+    var generation by remember { mutableStateOf(0) }
+    var openPath by remember { mutableStateOf(state.initialPath) }
 
-    AndroidView(
-        modifier = modifier,
-        factory = { context ->
-            WebView(context).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                val interceptor = InlayerRequestInterceptor(InlayerFiles.assets(context.assets))
-                webViewClient =
-                    object : WebViewClient() {
-                        override fun shouldInterceptRequest(
-                            view: WebView,
-                            request: WebResourceRequest,
-                        ) = interceptor.intercept(request)
+    key(generation) {
+        AndroidView(
+            modifier = modifier,
+            factory = { context ->
+                WebView(context).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    val interceptor = InlayerRequestInterceptor(InlayerFiles.assets(context.assets))
+                    webViewClient =
+                        object : WebViewClient() {
+                            override fun shouldInterceptRequest(
+                                view: WebView,
+                                request: WebResourceRequest,
+                            ) = interceptor.intercept(request)
 
-                        override fun shouldOverrideUrlLoading(
-                            view: WebView,
-                            request: WebResourceRequest,
-                        ): Boolean {
-                            if (!request.isForMainFrame) return false
-                            val (target, path) = routeTarget(request.url.toString(), origin, currentRules)
-                            when (target) {
-                                RouteTarget.Web -> return false
-                                RouteTarget.Native -> currentOnNativeRoute(path)
-                                RouteTarget.External -> context.startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                            override fun shouldOverrideUrlLoading(
+                                view: WebView,
+                                request: WebResourceRequest,
+                            ): Boolean {
+                                if (!request.isForMainFrame) return false
+                                val (target, path) = routeTarget(request.url.toString(), origin, currentRules)
+                                when (target) {
+                                    RouteTarget.Web -> {
+                                        return false
+                                    }
+
+                                    RouteTarget.Native -> {
+                                        currentOnNativeRoute(path)
+                                    }
+
+                                    RouteTarget.External -> {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                                    }
+                                }
+                                return true
                             }
-                            return true
-                        }
 
-                        override fun doUpdateVisitedHistory(
-                            view: WebView,
-                            url: String?,
-                            isReload: Boolean,
-                        ) {
-                            canGoBack = view.canGoBack()
+                            // Like InlayerWebViewClient.onRenderProcessGone in React Native: keep the app alive.
+                            override fun onRenderProcessGone(
+                                view: WebView,
+                                detail: RenderProcessGoneDetail,
+                            ): Boolean {
+                                val url = view.url
+                                openPath = url?.removePrefix(origin)?.ifEmpty { "/" } ?: openPath
+                                bridge.onWebError?.invoke("The web view's renderer stopped; reloaded $url", null)
+                                generation++
+                                return true
+                            }
+
+                            override fun doUpdateVisitedHistory(
+                                view: WebView,
+                                url: String?,
+                                isReload: Boolean,
+                            ) {
+                                canGoBack = view.canGoBack()
+                            }
                         }
-                    }
-                webChromeClient =
-                    object : WebChromeClient() {
-                        override fun onPermissionRequest(request: PermissionRequest) {
-                            val policy = InlayerMediaPolicy.valueOf(currentMedia.name.uppercase())
-                            InlayerMedia.onPermissionRequest(request, policy, context) { permissions, done ->
-                                if (asked != null) {
-                                    done()
-                                } else {
-                                    asked = done
-                                    askLauncher.launch(permissions)
+                    webChromeClient =
+                        object : WebChromeClient() {
+                            override fun onPermissionRequest(request: PermissionRequest) {
+                                val policy = InlayerMediaPolicy.valueOf(currentMedia.name.uppercase())
+                                InlayerMedia.onPermissionRequest(request, policy, context) { permissions, done ->
+                                    if (asked != null) {
+                                        done()
+                                    } else {
+                                        asked = done
+                                        askLauncher.launch(permissions)
+                                    }
                                 }
                             }
-                        }
 
-                        override fun onShowFileChooser(
-                            view: WebView,
-                            callback: ValueCallback<Array<Uri>>,
-                            params: FileChooserParams,
-                        ): Boolean {
-                            if (picking != null) return false
-                            picking = callback
-                            return runCatching { pickLauncher.launch(params.createIntent()) }
-                                .onFailure { picking = null }
-                                .isSuccess
+                            override fun onShowFileChooser(
+                                view: WebView,
+                                callback: ValueCallback<Array<Uri>>,
+                                params: FileChooserParams,
+                            ): Boolean {
+                                if (picking != null) return false
+                                picking = callback
+                                return runCatching { pickLauncher.launch(params.createIntent()) }
+                                    .onFailure { picking = null }
+                                    .isSuccess
+                            }
                         }
-                    }
-                lateinit var transport: InlayerBridge
-                transport =
-                    InlayerBridge(this, origin, onLoad = { bridge.pageStarted() }) { text, sender ->
-                        scope.launch { bridge.receive(text, sender.origin, sender.isMainFrame)?.let(transport::send) }
-                    }
-                bridge.origin = origin
-                bridge.transport = transport::send
-                state.bridge = bridge
-                state.goBackHandler = { canGoBack().also { if (it) goBack() } }
-                loadUrl(origin + state.initialPath)
-            }
-        },
-        onRelease = {
-            bridge.transport = null
-            it.destroy()
-        },
-    )
+                    lateinit var transport: InlayerBridge
+                    transport =
+                        InlayerBridge(this, origin, onLoad = { bridge.pageStarted() }) { text, sender ->
+                            scope.launch {
+                                bridge.receive(text, sender.origin, sender.isMainFrame)?.let(transport::send)
+                            }
+                        }
+                    bridge.origin = origin
+                    bridge.transport = transport::send
+                    state.bridge = bridge
+                    state.goBackHandler = { canGoBack().also { if (it) goBack() } }
+                    loadUrl(origin + openPath)
+                }
+            },
+            onRelease = {
+                bridge.transport = null
+                it.destroy()
+            },
+        )
+    }
     BackHandler(enabled = canGoBack) { state.goBack() }
 }

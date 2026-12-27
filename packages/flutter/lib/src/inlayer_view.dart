@@ -176,6 +176,8 @@ class _InlayerViewState extends State<InlayerView> {
         );
       case 'pageStarted':
         _rpc.pageStarted();
+      case 'webError':
+        widget.onWebError?.call(InlayerWebError(call.arguments as String));
       case 'canGoBack':
         if (mounted) setState(() => _canGoBack = call.arguments as bool);
       case 'decide':

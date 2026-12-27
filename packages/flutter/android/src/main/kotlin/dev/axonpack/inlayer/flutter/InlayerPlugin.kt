@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.View
+import android.widget.FrameLayout
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -116,18 +118,41 @@ private class InlayerPlatformView(
   ask: (permissions: Array<String>, done: () -> Unit) -> Unit,
   pick: (intent: Intent, done: (resultCode: Int, data: Intent?) -> Unit) -> Boolean,
 ) : PlatformView {
-  private val webView = WebView(context)
+  // A dead renderer takes its WebView with it, so the container swaps in a new one (D11).
+  private val container = FrameLayout(context)
   private val channel = MethodChannel(messenger, "inlayer/view_$id")
   private val interceptor = InlayerRequestInterceptor(files)
-  private val bridge: InlayerBridge
+  private val origin = args["origin"] as? String ?: InlayerRequestInterceptor.ORIGIN
   private var media = mediaPolicy(args["media"])
+  private lateinit var webView: WebView
+  private lateinit var bridge: InlayerBridge
 
   init {
+    webView = makeWebView(context, ask, pick)
+    channel.setMethodCallHandler { call, result ->
+      when (call.method) {
+        "send" -> bridge.send(call.arguments as String)
+        "goBack" -> webView.goBack()
+        "reload" -> webView.reload()
+        "load" -> webView.loadUrl(call.arguments as String)
+        "media" -> media = mediaPolicy(call.arguments)
+        else -> return@setMethodCallHandler result.notImplemented()
+      }
+      result.success(null)
+    }
+  }
+
+  private fun makeWebView(
+    context: Context,
+    ask: (permissions: Array<String>, done: () -> Unit) -> Unit,
+    pick: (intent: Intent, done: (resultCode: Int, data: Intent?) -> Unit) -> Boolean,
+  ): WebView {
+    val webView = WebView(context)
+    container.addView(webView)
     webView.settings.javaScriptEnabled = true
     webView.settings.domStorageEnabled = true
     // Everything is served from the app's origin; the page never needs file:// (on before API 30).
     webView.settings.allowFileAccess = false
-    val origin = args["origin"] as? String ?: InlayerRequestInterceptor.ORIGIN
     bridge = InlayerBridge(webView, origin, onLoad = { channel.invokeMethod("pageStarted", null) }) { text, sender ->
       channel.invokeMethod("message", mapOf("text" to text, "origin" to sender.origin, "mainFrame" to sender.isMainFrame))
     }
@@ -157,6 +182,17 @@ private class InlayerPlatformView(
         return true
       }
 
+      // Like InlayerWebViewClient.onRenderProcessGone in React Native: keep the app alive, then reload.
+      override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        val url = view.url
+        bridge.detach()
+        container.removeView(view)
+        view.destroy()
+        this@InlayerPlatformView.webView = makeWebView(context, ask, pick).also { new -> url?.let(new::loadUrl) }
+        channel.invokeMethod("webError", "The web view's renderer stopped; reloaded $url")
+        return true
+      }
+
       override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
         channel.invokeMethod("canGoBack", view.canGoBack())
       }
@@ -169,23 +205,13 @@ private class InlayerPlatformView(
       override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams) =
         pick(params.createIntent()) { code, data -> callback.onReceiveValue(FileChooserParams.parseResult(code, data)) }
     }
-    channel.setMethodCallHandler { call, result ->
-      when (call.method) {
-        "send" -> bridge.send(call.arguments as String)
-        "goBack" -> webView.goBack()
-        "reload" -> webView.reload()
-        "load" -> webView.loadUrl(call.arguments as String)
-        "media" -> media = mediaPolicy(call.arguments)
-        else -> return@setMethodCallHandler result.notImplemented()
-      }
-      result.success(null)
-    }
+    return webView
   }
 
   private fun mediaPolicy(name: Any?) =
     InlayerMediaPolicy.entries.find { it.name.equals(name as? String, ignoreCase = true) } ?: InlayerMediaPolicy.PROMPT
 
-  override fun getView(): View = webView
+  override fun getView(): View = container
 
   override fun dispose() {
     bridge.detach()

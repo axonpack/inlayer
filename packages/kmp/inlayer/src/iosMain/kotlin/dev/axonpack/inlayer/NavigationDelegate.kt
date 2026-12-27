@@ -8,10 +8,11 @@ import platform.WebKit.WKNavigationDelegateProtocol
 import platform.WebKit.WKWebView
 import platform.darwin.NSObject
 
-/** Applies the route rules to main-frame navigations. */
+/** Applies the route rules to main-frame navigations, and reloads the page when its renderer dies. */
 internal class NavigationDelegate(
     var rules: List<RouteRule>,
     var onNativeRoute: (String) -> Unit,
+    private val bridge: Bridge,
 ) : NSObject(),
     WKNavigationDelegateProtocol {
     override fun webView(
@@ -30,5 +31,12 @@ internal class NavigationDelegate(
             RouteTarget.External -> UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>(), null)
         }
         decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyCancel)
+    }
+
+    // Like webViewWebContentProcessDidTerminate in React Native's InlayerWebViewImpl.m, plus the reload (D11).
+    override fun webViewWebContentProcessDidTerminate(webView: WKWebView) {
+        val url = webView.URL?.absoluteString
+        webView.reload()
+        bridge.onWebError?.invoke("The web view's renderer stopped; reloaded $url", null)
     }
 }
