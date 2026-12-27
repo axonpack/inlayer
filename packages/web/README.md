@@ -104,6 +104,10 @@ call, and `timeouts` changes it per method, keyed by the contract's `native` met
 `inlayer<AppBridge>({ web, timeouts: { pickPhoto: 0 } })`. `0` means no limit. The first call to
 `inlayer` sets both.
 
+When the app moves the page (`navigate(path)`, or a new `path` on the view), Next's router handles
+it. Other apps pass their own router so the page doesn't reload:
+`inlayer({ web, navigate: (path) => router.push(path) })`, with React Router's or Vue Router's `push`.
+
 During the static export `inlayer` runs on the server too, where it returns a bridge that isn't
 available, so nothing breaks.
 

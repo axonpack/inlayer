@@ -33,6 +33,11 @@ calls do nothing.
 | `web`       | the contract's `web` handlers | The methods the app can call on the page. A missing or extra one is a type error.          |
 | `timeoutMs` | `number`                      | How long a call to the app waits before `TIMEOUT`. Default 30000.                          |
 | `timeouts`  | `{ [method]?: number }`       | Per-method timeouts in ms, keyed by the contract's `native` methods. `0` means no timeout. |
+| `navigate`  | `(path: string) => void`      | Moves the page when the app navigates, for a router other than Next's. See below.          |
+
+When the app calls `navigate(path)` (or changes the view's path), the page uses `navigate` if a call
+to `inlayer` passed one, then Next's router, then `location.assign(path)`, which reloads the page. A
+path that doesn't start with a single `/` is ignored. The latest call to `inlayer` decides.
 
 ### `WebBridge<C>`
 
