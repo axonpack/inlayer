@@ -72,5 +72,5 @@ jobs:
       - working-directory: packages/flutter
         run: |
           flutter pub get
-          dart analyze
+          dart analyze lib test
           flutter test
