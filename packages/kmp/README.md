@@ -4,6 +4,8 @@ Shows a web app's static build inside a Compose Multiplatform app on Android and
 
 Docs: [axonpack.dev/docs/inlayer/kmp](https://axonpack.dev/docs/inlayer/kmp/)
 
+Every export, option and error code: [REFERENCE.md](REFERENCE.md).
+
 The build is served from a fixed in-app origin, with no local server:
 
 | Platform | Origin                      | Served by                                             |

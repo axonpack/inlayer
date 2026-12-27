@@ -6,6 +6,8 @@ where the bridge reports that it isn't available.
 
 Docs: [axonpack.dev/docs/inlayer/web](https://axonpack.dev/docs/inlayer/web/)
 
+Every export, option, CLI flag and error code: [REFERENCE.md](REFERENCE.md). `@inlayer/web/host` is internal, for host packages on the same version.
+
 It has no dependencies. The native side is a host package such as `@inlayer/react-native`.
 
 ## Install
