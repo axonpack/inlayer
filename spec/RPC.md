@@ -143,6 +143,11 @@ check both on every message. The page accepts messages only through the `__inlay
 - In debug builds, a host that gets no `ready` within 10 seconds of a load marker logs `inlayer: the
   page loaded 10 seconds ago and never called inlayer(), so calls to it wait. Call inlayer() in code
   that every page loads, such as the root layout.` Release builds log nothing.
+- When the host's view goes away (it's unmounted or disposed), the host marks the page not ready.
+  Calls already sent fail at once with `TIMEOUT` and the message `The view was closed`. Calls and
+  signals still in the queue stay there for the next view that uses the same bridge, and the no-ready
+  timer stops. A host whose bridge lives and dies with its view (Flutter) fails every open call
+  instead.
 
 ## Contract file
 
@@ -186,6 +191,7 @@ loader sets the caller's timeout to the fixture's `timeoutMs`, its `timeouts` ma
 | `{ "reply": n, "message" }` | Receives `message` with `id` set to the id of the `n`th call (counting from 0) |
 | `{ "advance": ms }`         | Moves the clock forward                                                        |
 | `{ "load": true }`          | Host only: the main frame started a new document (the load marker)             |
+| `{ "detach": true }`        | Host only: the view went away                                                  |
 
 `sent` lists the messages the caller sent, in order. The loader picks no id format: it replaces each
 `id` with `#n`, where `n` counts the distinct ids in the order they were first sent. `settled` has

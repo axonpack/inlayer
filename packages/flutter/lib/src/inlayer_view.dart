@@ -168,6 +168,7 @@ class _InlayerViewState extends State<InlayerView> {
   void dispose() {
     if (widget.controller?._state == this) widget.controller?._state = null;
     _channel?.setMethodCallHandler(null);
+    _rpc.close();
     super.dispose();
   }
 

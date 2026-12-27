@@ -111,7 +111,8 @@ Calls fail with an `InlayerBridgeError` whose `code`
 is `UNKNOWN_METHOD`, `HANDLER_FAILED`, `VERSION` or `TIMEOUT` (no answer in 30 seconds, or in the method's `timeouts` entry),
 `UNAVAILABLE` when no `InlayerView` uses the controller, or the page handler's own uppercase code. When the page reloads, a call it already got
 fails at once with `TIMEOUT` and the message `The page reloaded`, and a call still waiting for the
-page goes to the new one. When the page was built with another protocol version, `onWebError` gets
+page goes to the new one. When the `InlayerView` is disposed, every open call fails at once with
+`TIMEOUT` and the message `The view was closed`. When the page was built with another protocol version, `onWebError` gets
 `Protocol mismatch: the page speaks 1 and the app speaks 2. …` once per page load. Upgrade the page's
 `@inlayer/web` together with this package.
 

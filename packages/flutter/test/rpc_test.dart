@@ -196,4 +196,27 @@ void main() {
       expect(hints, 1);
     });
   });
+
+  test('close fails every open call and stops the no-ready hint', () {
+    fakeAsync((async) {
+      var hints = 0;
+      final sent = <String>[];
+      final rpc = InlayerRpc(
+        origin: 'https://inlayer.localhost',
+        send: sent.add,
+        onNoReady: () => hints++,
+      );
+      final errors = <String>[];
+      rpc.call('a').catchError((Object e) {
+        errors.add((e as InlayerBridgeError).message);
+        return null;
+      });
+      rpc.pageStarted();
+      rpc.close();
+      async.elapse(const Duration(seconds: 10));
+      expect(errors, ['The view was closed']);
+      expect(hints, 0);
+      expect(sent, isEmpty);
+    });
+  });
 }

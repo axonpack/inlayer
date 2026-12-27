@@ -151,9 +151,7 @@ public class Bridge(
      * already sent to the old document fail at once with `TIMEOUT`; queued ones go to the new one.
      */
     internal fun pageStarted() {
-        ready = false
-        reported = false
-        noReady?.cancel()
+        close("The page reloaded")
         noReady =
             onNoReady?.let { hint ->
                 scope?.launch {
@@ -161,9 +159,24 @@ public class Bridge(
                     hint()
                 }
             }
+    }
+
+    /**
+     * The view went away: calls already sent fail at once with `TIMEOUT`; queued calls and sends wait
+     * for the next view's page.
+     */
+    internal fun detach() {
+        transport = null
+        close("The view was closed")
+    }
+
+    private fun close(reason: String) {
+        ready = false
+        reported = false
+        noReady?.cancel()
         val queued = queue.mapNotNull { it.first }.toSet()
         pending.filterKeys { it !in queued }.values.forEach {
-            it.completeExceptionally(BridgeException("TIMEOUT", "The page reloaded"))
+            it.completeExceptionally(BridgeException("TIMEOUT", reason))
         }
     }
 

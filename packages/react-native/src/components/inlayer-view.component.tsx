@@ -48,6 +48,8 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
     }),
   );
 
+  useEffect(() => link.detach, [link]);
+
   useImperativeHandle(ref, () => ({
     goBack: () => webView.current?.goBack(),
     reload: () => webView.current?.reload(),

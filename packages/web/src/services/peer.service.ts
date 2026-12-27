@@ -154,17 +154,28 @@ export function createPeer(options: PeerOptions) {
      * already sent to the old document fail at once with `TIMEOUT`; queued ones go to the new one.
      */
     reset: () => {
-      if (!options.waitForReady) return;
-      queue ??= [];
-      reported = false;
-      if (options.onNoReady) {
-        clearTimeout(noReady);
-        noReady = setTimeout(options.onNoReady, NO_READY_MS);
-      }
-      for (const call of pending.values())
-        if (call.sent) call.reject(new InlayerError("TIMEOUT", "The page reloaded"));
+      if (!close("The page reloaded")) return;
+      if (options.onNoReady) noReady = setTimeout(options.onNoReady, NO_READY_MS);
+    },
+    /**
+     * Host only: the view went away. Calls already sent fail at once with `TIMEOUT`; queued calls
+     * and signals wait for the next view's page.
+     */
+    detach: () => {
+      close("The view was closed");
     },
   };
+
+  /** Holds messages until the next `ready` and fails the calls already sent. False on the page. */
+  function close(reason: string) {
+    if (!options.waitForReady) return false;
+    queue ??= [];
+    reported = false;
+    clearTimeout(noReady);
+    for (const call of pending.values())
+      if (call.sent) call.reject(new InlayerError("TIMEOUT", reason));
+    return true;
+  }
 }
 
 const RESERVED = new Set<unknown>([

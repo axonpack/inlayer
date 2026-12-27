@@ -84,7 +84,7 @@ public actual fun InlayerView(
     }
     DisposableEffect(webView) {
         onDispose {
-            bridge.transport = null
+            bridge.detach()
             webView.configuration.userContentController.removeScriptMessageHandlerForName(NAME)
         }
     }

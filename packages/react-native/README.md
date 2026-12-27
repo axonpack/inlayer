@@ -158,7 +158,8 @@ sends without waiting and returns `void`, and the page can do the same with the 
 `$track("open")` runs your `track` handler and drops the result. Calls through `bridge.web` made
 before the page has loaded wait for it. When the page reloads, a call it already got fails at once
 with `TIMEOUT` and the message `The page reloaded`, and a call still waiting to go out goes to the
-new page. In debug builds, when a page loads and doesn't call `inlayer()` within 10 seconds, the app
+new page. When the `InlayerView` unmounts, calls the page already got fail with `TIMEOUT` and `The
+view was closed`, and later calls wait for the next `InlayerView` that uses the bridge. In debug builds, when a page loads and doesn't call `inlayer()` within 10 seconds, the app
 logs a warning that starts with `inlayer: the page loaded 10 seconds ago and never called inlayer()`.
 
 ### `createBridge(options)`

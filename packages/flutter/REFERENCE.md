@@ -47,7 +47,9 @@ uppercase code sends that code to the page. Any other thrown error becomes `HAND
 `InlayerBridgeError(String code, String message)`, an `Exception` with `code` and `message`. It is
 what `controller.call` fails with, and what a handler throws to send its own code. The code is one of
 `UNKNOWN_METHOD`, `FORBIDDEN`, `HANDLER_FAILED`, `VERSION`, `TIMEOUT`, `UNAVAILABLE`, or the
-handler's own uppercase code (`^[A-Z][A-Z0-9_]*$`, not one of those).
+handler's own uppercase code (`^[A-Z][A-Z0-9_]*$`, not one of those). Open calls fail with
+`TIMEOUT` and the message `The page reloaded` when the page reloads after it got them, and with `The
+view was closed` when the `InlayerView` is disposed.
 
 ## `InlayerBridgeCall`
 

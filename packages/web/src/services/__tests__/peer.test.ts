@@ -132,4 +132,15 @@ describe("calling", () => {
     expect(onNoReady).toHaveBeenCalledOnce();
     vi.useRealTimers();
   });
+
+  it("stops the no-ready hint when the view goes away", () => {
+    vi.useFakeTimers();
+    const onNoReady = vi.fn();
+    const host = createPeer({ handlers: {}, send: () => {}, waitForReady: true, onNoReady });
+    host.reset();
+    host.detach();
+    vi.advanceTimersByTime(10_000);
+    expect(onNoReady).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
 });

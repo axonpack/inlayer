@@ -105,20 +105,33 @@ class InlayerRpc {
   /// from a page-started callback, which Android also fires for history changes, after the page
   /// is ready.
   void pageStarted() {
-    _ready = false;
-    _reported = false;
-    _noReady?.cancel();
+    _close('The page reloaded');
     if (onNoReady case final hint?) {
       _noReady = Timer(const Duration(seconds: 10), hint);
     }
+  }
+
+  /// The view went away (`spec/RPC.md`, "Handshake and queue"): calls already sent fail at once with
+  /// `TIMEOUT`; queued calls and signals wait for the next page.
+  void detach() => _close('The view was closed');
+
+  /// The view and this RPC are gone for good: every open call fails with `TIMEOUT`, and nothing
+  /// queued is sent.
+  void close() {
+    _close('The view was closed', all: true);
+    _queue.clear();
+  }
+
+  void _close(String reason, {bool all = false}) {
+    _ready = false;
+    _reported = false;
+    _noReady?.cancel();
     final queued = {for (final (id, _) in _queue) id};
-    final sent = _pending.keys.where((id) => !queued.contains(id)).toList();
-    for (final id in sent) {
-      _pending
-          .remove(id)!
-          .completeError(
-            const InlayerBridgeError('TIMEOUT', 'The page reloaded'),
-          );
+    final failed = _pending.keys
+        .where((id) => all || !queued.contains(id))
+        .toList();
+    for (final id in failed) {
+      _pending.remove(id)!.completeError(InlayerBridgeError('TIMEOUT', reason));
     }
   }
 
