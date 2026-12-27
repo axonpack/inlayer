@@ -52,3 +52,18 @@ appId: ${APP_ID}
 - tapOn: "Camera"
 - tapOn: "Start camera"
 - assertVisible: "Camera: refused \\(NotAllowedError\\)"
+
+# A bundled mp4 plays and seeks (needs the host to serve byte ranges, which video seeking uses).
+- launchApp
+- extendedWaitUntil:
+    visible: "Running on: .+"
+    timeout: 30000
+- tapOn: "Video"
+- tapOn: "Play video"
+- extendedWaitUntil:
+    visible: "Video: playing"
+    timeout: 15000
+- tapOn: "Seek video"
+- extendedWaitUntil:
+    visible: "Video: seeked"
+    timeout: 15000
