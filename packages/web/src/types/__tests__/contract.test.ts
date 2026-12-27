@@ -41,14 +41,23 @@ describe("InlayerContract", () => {
     expectTypeOf([missing, extra, wrong]).not.toBeNever();
   });
 
-  it("rejects a $ method in the contract, and a method that doesn't return a promise", () => {
+  it("accepts methods that return a plain value, and callers still get a promise", () => {
+    type Sync = InlayerContract<{
+      native: { getUser(): string; track(): void };
+      web: Record<string, never>;
+    }>;
+    expectTypeOf<Caller<Sync["native"]>["getUser"]>().toEqualTypeOf<() => Promise<string>>();
+    expectTypeOf<Caller<Sync["native"]>["$track"]>().toEqualTypeOf<() => void>();
+    const handlers: Handlers<Sync["native"]> = { getUser: async () => "Ada", track: () => {} };
+    expectTypeOf(handlers).not.toBeNever();
+  });
+
+  it("rejects a $ method in the contract", () => {
     // @ts-expect-error $ methods aren't declared
     type BadSignal = InlayerContract<{
       native: { $track(): Promise<void> };
       web: Record<string, never>;
     }>;
-    // @ts-expect-error methods return a promise
-    type BadCall = InlayerContract<{ native: { getUser(): string }; web: Record<string, never> }>;
-    expectTypeOf<BadSignal | BadCall>().not.toBeNever();
+    expectTypeOf<BadSignal>().not.toBeNever();
   });
 });

@@ -1,24 +1,22 @@
 type Fn = (...args: any[]) => any;
 type Side = Record<string, Fn>;
 
-/** Every method returns a promise, and no name starts with `$`. Anything else is a type error. */
+/** No name starts with `$`: every method already has a `$` twin on the caller's side. */
 type CheckedSide<S> = {
   [K in keyof S]: K extends `$${string}`
     ? "Don't declare $ methods: every method already has a $ twin that doesn't wait"
-    : S[K] extends (...args: any[]) => Promise<unknown>
-      ? S[K]
-      : never;
+    : S[K];
 };
 
 /**
- * The methods each side implements: `native` runs in the app, `web` in the page. Every method
- * returns a promise. The caller also gets a `$` twin of each one (`$track`) that sends without
- * waiting and returns `void`.
+ * The methods each side implements: `native` runs in the app, `web` in the page. A method returns
+ * its value or a promise of it; callers always get a promise. The caller also gets a `$` twin of
+ * each one (`$track`) that sends without waiting and returns `void`.
  *
  * ```ts
  * export type AppBridge = InlayerContract<{
- *   native: { getUser(id: string): Promise<User>; track(event: string): Promise<void> };
- *   web: { cartCount(): Promise<number>; refresh(): Promise<void> };
+ *   native: { getUser(id: string): User; track(event: string): void };
+ *   web: { cartCount(): number; refresh(): void };
  * }>;
  * ```
  */
@@ -30,7 +28,9 @@ type AnyContract = { native: Side; web: Side };
 
 /** The functions one side implements. A missing method is a type error, and so is an extra one. */
 export type Handlers<S extends Side> = {
-  [K in keyof S]: (...args: Parameters<S[K]>) => Awaited<ReturnType<S[K]>> | ReturnType<S[K]>;
+  [K in keyof S]: (
+    ...args: Parameters<S[K]>
+  ) => Awaited<ReturnType<S[K]>> | Promise<Awaited<ReturnType<S[K]>>>;
 };
 
 /** Calls into the other side: each method returns a promise, and its `$` twin returns nothing. */

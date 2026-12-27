@@ -25,19 +25,19 @@ import type { InlayerContract } from "@inlayer/web";
 
 export type AppBridge = InlayerContract<{
   native: {
-    getUser(id: string): Promise<{ name: string }>;
-    track(event: string): Promise<void>;
+    getUser(id: string): { name: string };
+    track(event: string): void;
   };
   web: {
-    cartCount(): Promise<number>;
-    showBanner(text: string): Promise<void>;
+    cartCount(): number;
+    showBanner(text: string): void;
   };
 }>;
 ```
 
-`native` runs in the app and `web` runs in the page. Every method returns a promise, and the type
-checker rejects one that doesn't. You never declare a `$` method, because the caller gets a `$` twin of
-every method. `bridge.native.getUser("42")` waits for the answer, and `bridge.native.$getUser("42")`
+`native` runs in the app and `web` runs in the page. Declare what each method returns; a handler may
+return it directly or as a promise, and callers always get a promise. You never declare a `$` method,
+because the caller gets a `$` twin of every method. `bridge.native.getUser("42")` waits for the answer, and `bridge.native.$getUser("42")`
 sends the same call without waiting. A `$` call returns `void`, gets no reply (not even an error) and
 never times out. A contract key that starts with `$` is a type error.
 
@@ -220,7 +220,7 @@ it out in the page:
 
 ```ts
 // bridge.ts
-web: { event(name: string, data: unknown): Promise<void> }
+web: { event(name: string, data: unknown): void }
 
 // events.ts
 const listeners = new Map<string, Set<(data: unknown) => void>>();
@@ -253,7 +253,7 @@ a browser on iOS, where the page is served on a custom scheme:
   implements with its own camera code:
 
   ```ts
-  native: { takePhoto(): Promise<string> } // the app returns a data URL or a file path
+  native: { takePhoto(): string } // the app returns a data URL or a file path
   ```
 
 On both platforms, `getUserMedia` works when the host's media policy allows it. See "Secure context

@@ -99,12 +99,12 @@ import type { InlayerContract } from "@inlayer/web";
 
 export type AppBridge = InlayerContract<{
   native: {
-    getPlatform(): Promise<string>;
-    track(event: string): Promise<void>;
+    getPlatform(): string;
+    track(event: string): void;
   };
   web: {
-    cartCount(): Promise<number>;
-    showBanner(text: string): Promise<void>;
+    cartCount(): number;
+    showBanner(text: string): void;
   };
 }>;
 ```
