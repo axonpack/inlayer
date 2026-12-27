@@ -51,10 +51,9 @@ export function createPeer(options: PeerOptions) {
   const call = (method: string, args: unknown[]) =>
     new Promise<unknown>((resolve, reject) => {
       const id = String(++lastId);
-      const ms =
-        options.timeouts && Object.hasOwn(options.timeouts, method)
-          ? options.timeouts[method]!
-          : timeoutMs;
+      // Own keys only (a method named `toString` gets the default), and `undefined` means the default too.
+      const own = options.timeouts && Object.hasOwn(options.timeouts, method);
+      const ms = (own ? options.timeouts![method] : undefined) ?? timeoutMs;
       const timer =
         ms > 0
           ? setTimeout(() => {
