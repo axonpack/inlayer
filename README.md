@@ -42,6 +42,13 @@ npm yet, `@inlayer/web` first. npm accepts the upload through trusted publishing
 `.github/workflows/release.yml`, so the repository holds no npm token. `DRY_RUN=1 bun run release`
 packs both packages and runs `npm publish --dry-run` without tagging anything.
 
+The Flutter package and the KMP library publish from tags instead. Set `version` in
+`packages/flutter/pubspec.yaml` or `VERSION_NAME` in `packages/kmp/gradle.properties`, merge, then
+push `inlayer-v<version>` (pub.dev) or `inlayer-kmp-v<version>` (Maven Central). Each workflow waits
+for approval on its `pub.dev` or `maven-central` environment. pub.dev uses OIDC, so it needs no
+secret. Maven Central takes five `ORG_GRADLE_PROJECT_*` secrets: the Portal token pair and the
+signing key, its id and its password.
+
 ## License
 
 MIT
