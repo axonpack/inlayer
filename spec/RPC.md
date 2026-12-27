@@ -2,7 +2,8 @@
 
 How a page running in the app calls the host (the native app around it), and how the host calls the
 page. Every host (React Native, Flutter, Kotlin Multiplatform) and the web package `@inlayer/web`
-follow this file and run `fixtures/rpc.json` and `fixtures/rpc-caller.json`.
+follow this file. Those that implement a receiver or a caller run `fixtures/rpc.json` and
+`fixtures/rpc-caller.json` (`spec/README.md` lists who runs which).
 
 Protocol version: `2`.
 
@@ -134,9 +135,11 @@ check both on every message. The page accepts messages only through the `__inlay
 { "version": 1, "native": ["getUser", "track"], "web": ["cartCount", "refresh"] }
 ```
 
-`native` lists the methods the host implements and `web` the ones the page implements. In debug
-builds each side compares its handlers with its list and warns about missing and extra names.
-Release builds don't read it.
+`native` lists the methods the host implements and `web` the ones the page implements. The check is
+optional and debug-only, and compares names, not types. Flutter runs it: in debug builds it compares
+its handlers with the list and warns about missing and extra names. Release builds don't read the
+file. `@inlayer/web` and React Native don't run it, because the TypeScript contract already makes a
+missing or extra handler a type error. A host without the check ignores the file.
 
 ## Fixtures
 
