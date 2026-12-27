@@ -1,7 +1,9 @@
 import { EVENT, NAVIGATE, PROTOCOL, TRANSPORT, WEB_ERROR } from "../consts/protocol.const.js";
 import type { AnyContract, Caller, Handlers } from "../types/contract.type.js";
 import { InlayerError } from "../utils/inlayer-error.util.js";
-import { callerProxy, createPeer, mismatchMessage } from "./peer.service.js";
+import { callerProxy } from "../utils/caller-proxy.util.js";
+import { mismatchMessage } from "../utils/protocol-message.util.js";
+import { createPeer } from "./peer.service.js";
 import type { Peer } from "./peer.service.js";
 
 type Transport = { postMessage(text: string): void };
