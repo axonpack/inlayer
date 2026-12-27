@@ -1,5 +1,6 @@
 package dev.axonpack.inlayer.flutter
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -13,6 +14,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import dev.axonpack.inlayer.InlayerBridge
+import dev.axonpack.inlayer.InlayerFileChooser
 import dev.axonpack.inlayer.InlayerFiles
 import dev.axonpack.inlayer.InlayerMedia
 import dev.axonpack.inlayer.InlayerMediaPolicy
@@ -122,6 +124,7 @@ private class InlayerPlatformView(
   private val container = FrameLayout(context)
   private val channel = MethodChannel(messenger, "inlayer/view_$id")
   private val interceptor = InlayerRequestInterceptor(files)
+  private val chooser = InlayerFileChooser(context)
   private val origin = args["origin"] as? String ?: InlayerRequestInterceptor.ORIGIN
   private var media = mediaPolicy(args["media"])
   private lateinit var webView: WebView
@@ -203,9 +206,14 @@ private class InlayerPlatformView(
       override fun onPermissionRequest(request: PermissionRequest) =
         InlayerMedia.onPermissionRequest(request, media, context, ask)
 
-      // `<input type=file>`: the system picker (InlayerWebChromeClient.onShowFileChooser in React Native).
-      override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams) =
-        pick(params.createIntent()) { code, data -> callback.onReceiveValue(FileChooserParams.parseResult(code, data)) }
+      // `<input type=file>`: the system picker, with the camera when the input takes images or videos
+      // (InlayerWebViewModule in React Native). CAMERA is asked for first when the app declares it.
+      override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+        val open = { pick(chooser.intent(params)) { code, data -> callback.onReceiveValue(chooser.result(code, data)) } }
+        if (!chooser.needsCameraPermission(params)) return open()
+        ask(arrayOf(Manifest.permission.CAMERA)) { if (!open()) callback.onReceiveValue(null) }
+        return true
+      }
     }
     return webView
   }

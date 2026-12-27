@@ -1,5 +1,6 @@
 package dev.axonpack.inlayer
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -41,6 +42,8 @@ public actual fun InlayerView(
     devServerUrl: String?,
 ) {
     val scope = rememberCoroutineScope()
+    val app = LocalContext.current
+    val debuggable = app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     val currentRules by rememberUpdatedState(rules)
     val currentOnNativeRoute by rememberUpdatedState(onNativeRoute)
     val currentMedia by rememberUpdatedState(media)
@@ -52,15 +55,15 @@ public actual fun InlayerView(
             asked?.invoke()
             asked = null
         }
-    // `<input type=file>`: one system picker at a time (InlayerWebChromeClient.onShowFileChooser in React Native).
+    // `<input type=file>`: one system picker at a time, with the camera when the input takes images or
+    // videos (InlayerWebViewModule in React Native).
+    val chooser = remember { InlayerFileChooser(app) }
     var picking by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     val pickLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            picking?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(it.resultCode, it.data))
+            picking?.onReceiveValue(chooser.result(it.resultCode, it.data))
             picking = null
         }
-    val app = LocalContext.current
-    val debuggable = app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     val origin = remember { pageOrigin(devServerUrl, debuggable, InlayerRequestInterceptor.ORIGIN) }
     // A dead renderer takes its WebView with it, so a crash swaps in a new one on the same path (D11).
     var generation by remember { mutableStateOf(0) }
@@ -170,9 +173,21 @@ public actual fun InlayerView(
                             ): Boolean {
                                 if (picking != null) return false
                                 picking = callback
-                                return runCatching { pickLauncher.launch(params.createIntent()) }
-                                    .onFailure { picking = null }
-                                    .isSuccess
+                                val open = {
+                                    runCatching { pickLauncher.launch(chooser.intent(params)) }
+                                        .onFailure { picking = null }
+                                        .isSuccess
+                                }
+                                if (!chooser.needsCameraPermission(params)) return open()
+                                // CAMERA first when the app declares it, the same queue as media requests.
+                                val then = { if (!open()) callback.onReceiveValue(null) }
+                                if (asked != null) {
+                                    then()
+                                } else {
+                                    asked = then
+                                    askLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+                                }
+                                return true
                             }
                         }
                     lateinit var transport: InlayerBridge

@@ -69,7 +69,7 @@ package together.
 | Reload after the renderer stops, reported to `onWebError`  | Yes                | Yes     | Yes |
 | `window.open` and `target="_blank"` follow the route rules | Yes                | Yes     | Yes |
 | Camera and microphone policy (`deny`, `prompt`, `grant`)   | Yes                | Yes     | Yes |
-| Camera capture from a file input on Android                | Yes                | 1.0     | 1.0 |
+| Camera capture from a file input on Android                | Yes                | Yes     | Yes |
 | Android file and content access off                        | Yes                | Yes     | Yes |
 | Page inspectable in debug builds only                      | Yes                | Yes     | Yes |
 

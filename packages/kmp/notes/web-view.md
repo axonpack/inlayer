@@ -8,4 +8,4 @@ What the web view does on its own, so a page behaves as it does in the React Nat
 - [x] Inspectable in debug builds: `setWebContentsDebuggingEnabled` when the app is debuggable (Android), `inspectable` when `Platform.isDebugBinary` on iOS 16.4+
 - [x] `window.open` and `target=_blank` go through the route rules: on iOS `UiDelegate.createWebView` and new-window links in `NavigationDelegate` call `open`, which loads `Web` targets in place; Android keeps one window, so both reach `shouldOverrideUrlLoading`
 - [x] Android: `allowFileAccess` and `allowContentAccess` are off, since every file comes from the app origin
-- [ ] Android: taking a photo from the file input (needs a `FileProvider`)
+- [x] Android: the file input offers the camera (or opens it, with `capture`) through `native/android`'s `InlayerFileChooser` and its `InlayerFileProvider` (`${applicationId}.inlayer.files`, `res/xml/inlayer_file_paths.xml`); `CAMERA` is asked for first when the app declares it

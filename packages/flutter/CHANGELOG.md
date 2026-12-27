@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Android: a file input that takes images or videos offers the camera next to the file picker, and
+  opens it straight away with `capture`.
 - `InlayerController.navigate(path)` moves the page with the web app's own router, as on React
   Native and KMP.
 - Debug builds print a hint when a page loads and doesn't call `inlayer()` within 10 seconds.

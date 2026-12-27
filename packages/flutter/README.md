@@ -161,8 +161,13 @@ Android's web view skips history entries that were added without a user gesture.
 
 What the web view does on its own, the same as in the React Native host:
 
-- On Android, `<input type=file>` opens the system file picker. Taking a photo from the input isn't
-  supported yet.
+- On Android, `<input type=file>` opens the system file picker, with the camera offered next to it
+  when the input takes images or videos (`accept` empty, `image/*`, `video/*` or a matching
+  extension). With the `capture` attribute the camera opens straight away. When the app declares
+  `android.permission.CAMERA` and doesn't hold it yet, the input asks for it first, and if the user
+  refuses, only the picker shows. The library declares a `FileProvider` with the authority
+  `${applicationId}.inlayer.files` for the camera's output, so it doesn't clash with the app's own
+  providers.
 - When the web view's renderer stops (it crashed, or the system killed it for memory), the view
   reloads the page on the same URL and `onWebError` gets `The web view's renderer stopped; reloaded
   <url>`. Calls the old page had already received fail with `TIMEOUT`.

@@ -11,6 +11,7 @@ their web view. The Kotlin classes are `internal`, so they stay out of each host
 | Reading files                    | `InlayerFiles`: `.bundle`, `.directory(url)` or your own                                     | `InlayerFiles`: `assets(assetManager)` or your own                                   |
 | Bridge transport (`spec/RPC.md`) | `InlayerBridge(webView:onMessage:onLoad:)`, `send(_:)`, `InlayerSender`                            | `InlayerBridge(webView, onLoad = …, onMessage = …)`, `send(text)`, `InlayerSender`               |
 | Camera and microphone (`spec/ROUTES.md`) | `InlayerMedia.decide(policy:origin:frame:type:)` from `requestMediaCapturePermissionFor`, returning the `WKPermissionDecision` | `InlayerMedia.onPermissionRequest(request, policy, context, ask)` from `onPermissionRequest` |
+| File input with the camera | (WebKit's own picker) | `InlayerFileChooser`: `needsCameraPermission(params)`, then start `intent(params)` and pass its outcome to `result(code, data)`; the host declares `InlayerFileProvider` |
 
 The transport moves message text and tells the host who sent it. The host runs the checks in
 `spec/RPC.md` (version, then origin and frame, so it can answer `FORBIDDEN`), and owns ids, `$`
