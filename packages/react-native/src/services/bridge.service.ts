@@ -1,5 +1,13 @@
-import { createPeer, mismatchMessage, NAVIGATE, WEB_ERROR } from "@inlayer/web/host";
+import {
+  createPeer,
+  mismatchMessage,
+  NAVIGATE,
+  NO_READY_MESSAGE,
+  WEB_ERROR,
+} from "@inlayer/web/host";
 import type { AnyContract, Caller, Handlers, Peer } from "@inlayer/web/host";
+
+declare const __DEV__: boolean | undefined;
 
 export type BridgeOptions<C extends AnyContract> = {
   /** The methods the page can call in the app. */
@@ -46,6 +54,9 @@ export function createBridge<C extends AnyContract>(options: BridgeOptions<C>): 
     timeoutMs: options.timeoutMs,
     timeouts: options.timeouts,
     waitForReady: true,
+    // Debug builds only; Metro defines __DEV__, plain Node (the tests) doesn't.
+    onNoReady:
+      typeof __DEV__ === "boolean" && __DEV__ ? () => console.warn(NO_READY_MESSAGE) : undefined,
     onMismatch: (version) => options.onWebError?.({ message: mismatchMessage("page", version) }),
   });
   const bridge = { web: peer.caller as unknown as Caller<C["web"]> };

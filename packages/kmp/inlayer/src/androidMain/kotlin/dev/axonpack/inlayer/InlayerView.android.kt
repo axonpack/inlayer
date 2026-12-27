@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
+import android.util.Log
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
@@ -67,6 +68,7 @@ public actual fun InlayerView(
                 // Chrome DevTools can inspect it in debuggable builds, as in React Native (InlayerWebViewManager.kt).
                 if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
                     WebView.setWebContentsDebuggingEnabled(true)
+                    bridge.onNoReady = { Log.w("inlayer", Bridge.NO_READY_MESSAGE) }
                 }
                 WebView(context).apply {
                     settings.javaScriptEnabled = true
@@ -155,6 +157,7 @@ public actual fun InlayerView(
                             }
                         }
                     bridge.origin = origin
+                    bridge.scope = scope
                     bridge.transport = transport::send
                     state.bridge = bridge
                     state.goBackHandler = { canGoBack().also { if (it) goBack() } }

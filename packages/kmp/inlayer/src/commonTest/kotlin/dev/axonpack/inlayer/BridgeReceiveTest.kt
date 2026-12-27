@@ -1,5 +1,6 @@
 package dev.axonpack.inlayer
 
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -80,6 +81,29 @@ class BridgeReceiveTest {
             page(Bridge.LOAD_MARKER)
             page("""{"v":1,"ready":true}""")
             assertEquals(2, reports.size)
+        }
+
+    @Test
+    fun hintsWhenThePageSendsNoReady() =
+        runTest {
+            var hints = 0
+            val bridge =
+                Bridge().apply {
+                    origin = "https://inlayer.localhost"
+                    scope = backgroundScope
+                    onNoReady = { hints++ }
+                }
+
+            suspend fun page(text: String) = bridge.receive(text, bridge.origin, mainFrame = true)
+            page(Bridge.LOAD_MARKER)
+            advanceTimeBy(9_999)
+            assertEquals(0, hints)
+            advanceTimeBy(2)
+            assertEquals(1, hints)
+            page(Bridge.LOAD_MARKER)
+            page("""{"v":2,"ready":true}""")
+            advanceTimeBy(10_001)
+            assertEquals(1, hints)
         }
 
     private fun call(

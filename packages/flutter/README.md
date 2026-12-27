@@ -88,6 +88,9 @@ uppercase code that isn't one of the protocol's (`UNKNOWN_METHOD`, `FORBIDDEN`, 
 `HANDLER_FAILED` with your message. Anything else a handler throws reaches the page as
 `HANDLER_FAILED` with the error's `toString()`.
 
+In debug builds, when a page loads and doesn't call `inlayer()` within 10 seconds, the view prints a
+line that starts with `inlayer: the page loaded 10 seconds ago and never called inlayer()`.
+
 In debug builds, when the export has `_inlayer/contract.json`, the view prints a line for each
 method the contract lists that `handlers` lacks, and for each handler the contract doesn't list.
 

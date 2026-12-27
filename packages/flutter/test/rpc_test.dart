@@ -172,4 +172,28 @@ void main() {
       expect(got?.stack, 'at x');
     });
   });
+
+  test('calls onNoReady when a page sends no ready within 10 seconds', () {
+    fakeAsync((async) {
+      var hints = 0;
+      final rpc = InlayerRpc(
+        origin: 'https://inlayer.localhost',
+        send: (_) {},
+        onNoReady: () => hints++,
+      );
+      rpc.pageStarted();
+      async.elapse(const Duration(milliseconds: 9999));
+      expect(hints, 0);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(hints, 1);
+      rpc.pageStarted();
+      rpc.receive(
+        '{"v":2,"ready":true}',
+        from: 'https://inlayer.localhost',
+        mainFrame: true,
+      );
+      async.elapse(const Duration(seconds: 10));
+      expect(hints, 1);
+    });
+  });
 }

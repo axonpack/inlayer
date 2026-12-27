@@ -84,10 +84,10 @@ handlers and contracts always use the plain name.
 Method names match `^[A-Za-z_][A-Za-z0-9_]*$`. Names starting with `inlayer:` are reserved for the
 protocol and always sent as signals:
 
-| Method             | Direction   | Args                    | Meaning                                    |
-| ------------------ | ----------- | ----------------------- | ------------------------------------------ |
-| `inlayer:navigate` | host → page | `[path]`                | Client-side navigation to `path`           |
-| `inlayer:error`    | page → host | `[{ message, stack? }]` | An uncaught error or rejection in the page |
+| Method             | Direction   | Args                    | Meaning                                                                                                                              |
+| ------------------ | ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `inlayer:navigate` | host → page | `[path]`                | Client-side navigation to `path`. The page ignores a `path` that doesn't start with one `/` (`//host` and `/\host` leave the origin) |
+| `inlayer:error`    | page → host | `[{ message, stack? }]` | An uncaught error or rejection in the page                                                                                           |
 
 ## Errors
 
@@ -140,6 +140,9 @@ check both on every message. The page accepts messages only through the `__inlay
   arrive after `ready` (Android's `doUpdateVisitedHistory` also fires on every history change), and a
   reset after `ready` leaves the queue closed for good.
 - The page never waits for the host: `__inlayerTransport` exists before page scripts run.
+- In debug builds, a host that gets no `ready` within 10 seconds of a load marker logs `inlayer: the
+  page loaded 10 seconds ago and never called inlayer(), so calls to it wait. Call inlayer() in code
+  that every page loads, such as the root layout.` Release builds log nothing.
 
 ## Contract file
 

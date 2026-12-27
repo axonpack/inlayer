@@ -36,7 +36,8 @@ const unavailable = callerProxy(
 );
 
 function navigate(path: unknown) {
-  if (typeof path !== "string" || !path.startsWith("/")) return;
+  // A path on this origin only: `//host` and `/\host` would leave it.
+  if (typeof path !== "string" || !/^\/(?![/\\])/.test(path)) return;
   const router = (window as unknown as { next?: { router?: { push(href: string): void } } }).next
     ?.router;
   if (router) router.push(path);

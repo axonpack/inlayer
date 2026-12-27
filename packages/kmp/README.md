@@ -132,6 +132,7 @@ bridge.send("showBanner", "Saved") // doesn't wait
 - A handler fails a call with its own code by throwing `BridgeException("OUT_OF_STOCK", "Sold out")`. An uppercase code that isn't one of the protocol's reaches the page as it is; any other code, and any other exception, becomes `HANDLER_FAILED` with the exception's message.
 - Only the main frame on the app origin may call the app. Other frames and origins get `FORBIDDEN`, and unknown methods get `UNKNOWN_METHOD`.
 - The page's uncaught errors and promise rejections reach `bridge.onWebError`. So does `Protocol mismatch: the page speaks 1 and the app speaks 2. …`, once per page load, when the page was built with another protocol version. Upgrade the page's `@inlayer/web` together with this package.
+- In debuggable builds, when a page loads and doesn't call `inlayer()` within 10 seconds, the view logs a line that starts with `inlayer: the page loaded 10 seconds ago and never called inlayer()` (Logcat tag `inlayer` on Android, the console on iOS).
 - Use the bridge from the main thread.
 
 ## Web view behaviour

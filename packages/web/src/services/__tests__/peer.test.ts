@@ -105,4 +105,20 @@ describe("calling", () => {
     await host.receive(JSON.stringify({ v: 2, ready: true }));
     expect(send).toHaveBeenCalledTimes(3);
   });
+
+  it("tells the host when a page loaded and sent no ready within 10 seconds", async () => {
+    vi.useFakeTimers();
+    const onNoReady = vi.fn();
+    const host = createPeer({ handlers: {}, send: () => {}, waitForReady: true, onNoReady });
+    host.reset();
+    vi.advanceTimersByTime(9_999);
+    expect(onNoReady).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(onNoReady).toHaveBeenCalledOnce();
+    host.reset();
+    await host.receive(JSON.stringify({ v: 2, ready: true }));
+    vi.advanceTimersByTime(10_000);
+    expect(onNoReady).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
 });

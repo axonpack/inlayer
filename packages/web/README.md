@@ -67,7 +67,8 @@ bridge.native.$track("opened");
 ```
 
 Every page has to load `bridge.ts`, because the app holds its calls to the page until `inlayer` runs,
-and in-app navigation needs it. In a Next.js App Router app the root layout is a server component,
+and in-app navigation needs it. A debug build of the app logs `inlayer: the page loaded 10 seconds
+ago and never called inlayer() …` when a page doesn't. In a Next.js App Router app the root layout is a server component,
 so import the bridge from a small client component and render that in the layout:
 
 ```tsx

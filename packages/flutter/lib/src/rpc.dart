@@ -36,6 +36,11 @@ const _reserved = {
 bool _isAppCode(String code) =>
     RegExp(r'^[A-Z][A-Z0-9_]*$').hasMatch(code) && !_reserved.contains(code);
 
+/// What the view prints in debug builds when a page loaded and never called `inlayer()`.
+const noReadyMessage =
+    'inlayer: the page loaded 10 seconds ago and never called inlayer(), so calls to it wait. '
+    'Call inlayer() in code that every page loads, such as the root layout.';
+
 /// One call from the page, reported after it ran, for logs and metrics.
 class InlayerBridgeCall {
   const InlayerBridgeCall(this.method, this.time, [this.error]);
@@ -66,6 +71,7 @@ class InlayerRpc {
     this.onWebError,
     this.timeout = const Duration(seconds: 30),
     this.timeouts = const {},
+    this.onNoReady,
   });
 
   /// The app origin. Messages from anywhere else are refused.
@@ -82,6 +88,11 @@ class InlayerRpc {
   /// Per-method timeouts that override [timeout]. [Duration.zero] means no timeout.
   final Map<String, Duration> timeouts;
 
+  /// Called when a document sent no `ready` within 10 seconds of [pageStarted]. The view prints
+  /// [noReadyMessage] with it in debug builds.
+  final void Function()? onNoReady;
+
+  Timer? _noReady;
   bool _ready = false;
   bool _reported = false;
   final _queue = <(String?, String)>[];
@@ -96,6 +107,10 @@ class InlayerRpc {
   void pageStarted() {
     _ready = false;
     _reported = false;
+    _noReady?.cancel();
+    if (onNoReady case final hint?) {
+      _noReady = Timer(const Duration(seconds: 10), hint);
+    }
     final queued = {for (final (id, _) in _queue) id};
     final sent = _pending.keys.where((id) => !queued.contains(id)).toList();
     for (final id in sent) {
@@ -177,6 +192,7 @@ class InlayerRpc {
     if (message['ready'] == true) {
       if (!allowed) return;
       _ready = true;
+      _noReady?.cancel();
       for (final (_, text) in _queue) {
         send(text);
       }

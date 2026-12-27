@@ -57,6 +57,8 @@ public actual fun InlayerView(
             if (Platform.isDebugBinary && webView.respondsToSelector(NSSelectorFromString("setInspectable:"))) {
                 webView.inspectable = true
             }
+            if (Platform.isDebugBinary) bridge.onNoReady = { println(Bridge.NO_READY_MESSAGE) }
+            bridge.scope = scope
             bridge.origin = IOS_ORIGIN
             bridge.transport = { transport.send(webView, it) }
             state.bridge = bridge

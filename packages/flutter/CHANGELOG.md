@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Debug builds print a hint when a page loads and doesn't call `inlayer()` within 10 seconds.
 - `InlayerView(timeouts: {...})` sets a timeout per page method for the controller's calls;
   `Duration.zero` means no timeout.
 - A handler that throws `InlayerBridgeError` with its own uppercase code, such as

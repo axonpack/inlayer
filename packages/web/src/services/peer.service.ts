@@ -16,6 +16,8 @@ export type PeerOptions = {
   waitForReady?: boolean;
   /** Host only: the app origin. Calls from another origin or a frame inside the page are refused. */
   origin?: string;
+  /** Host only: called when a document sent no `ready` within 10 seconds of loading (after `reset`). */
+  onNoReady?: () => void;
   /** Called with the other side's protocol version the first time it differs from ours, and again after `reset`. */
   onMismatch?: (version: number) => void;
 };
@@ -32,6 +34,7 @@ export function createPeer(options: PeerOptions) {
   let queue: string[] | null = options.waitForReady ? [] : null;
   let lastId = 0;
   let reported = false;
+  let noReady: ReturnType<typeof setTimeout> | undefined;
   const pending = new Map<
     string,
     { resolve: (value: unknown) => void; reject: (error: unknown) => void; sent: boolean }
@@ -130,6 +133,7 @@ export function createPeer(options: PeerOptions) {
   }
 
   function flush() {
+    clearTimeout(noReady);
     if (!queue) return;
     const held = queue;
     queue = null;
@@ -153,6 +157,10 @@ export function createPeer(options: PeerOptions) {
       if (!options.waitForReady) return;
       queue ??= [];
       reported = false;
+      if (options.onNoReady) {
+        clearTimeout(noReady);
+        noReady = setTimeout(options.onNoReady, NO_READY_MS);
+      }
       for (const call of pending.values())
         if (call.sent) call.reject(new InlayerError("TIMEOUT", "The page reloaded"));
     },
@@ -171,6 +179,12 @@ const RESERVED = new Set<unknown>([
 /** A handler's own error code passes through when it's uppercase and not reserved (`spec/RPC.md`, "Errors"). */
 const isAppCode = (code: unknown): code is string =>
   typeof code === "string" && /^[A-Z][A-Z0-9_]*$/.test(code) && !RESERVED.has(code);
+
+const NO_READY_MS = 10_000;
+
+/** What a host logs in debug builds when a page loaded and never called `inlayer()` (`spec/RPC.md`). */
+export const NO_READY_MESSAGE =
+  "inlayer: the page loaded 10 seconds ago and never called inlayer(), so calls to it wait. Call inlayer() in code that every page loads, such as the root layout.";
 
 /** What each side reports once when the other speaks another protocol version (`spec/RPC.md`, "Versions"). */
 export function mismatchMessage(other: "page" | "app", version: number) {

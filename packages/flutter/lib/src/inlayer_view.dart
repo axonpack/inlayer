@@ -121,6 +121,7 @@ class _InlayerViewState extends State<InlayerView> {
     onCall: widget.onBridgeCall,
     onWebError: widget.onWebError,
     timeouts: widget.timeouts,
+    onNoReady: kDebugMode ? () => debugPrint(noReadyMessage) : null,
   );
   MethodChannel? _channel;
   var _canGoBack = false;
