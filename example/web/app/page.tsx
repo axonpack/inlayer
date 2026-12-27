@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { BrowserChecks } from "./browser-checks";
 import { NativeInfo } from "./native-info";
 
 export default function Home() {
@@ -7,6 +8,7 @@ export default function Home() {
     <main>
       <h1>Home</h1>
       <NativeInfo />
+      <BrowserChecks />
       <ul>
         <li>
           <Link href="/items/123">Item 123</Link>

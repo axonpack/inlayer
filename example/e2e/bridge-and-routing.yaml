@@ -18,6 +18,12 @@ appId: ${APP_ID}
 - tapOn: "Track"
 - assertVisible: "Tracked: tapped"
 
+# confirm() shows a native dialog and returns the answer.
+- tapOn: "Confirm"
+- assertVisible: ".*Continue\\?.*"
+- tapOn: "(?i)ok"
+- assertVisible: "Confirmed: yes"
+
 # The app calls the page and sends it a $ signal.
 - tapOn: "Cart"
 - assertVisible: "Cart: 3"

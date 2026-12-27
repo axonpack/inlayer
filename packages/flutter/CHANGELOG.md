@@ -3,6 +3,7 @@
 - Android: `<input type=file>` opens the system file picker.
 - A renderer crash no longer takes the app down on Android or leaves a blank page on iOS: the view
   reloads the page and `onWebError` reports it.
+- iOS: `alert()`, `confirm()` and `prompt()` show native alerts instead of doing nothing.
 
 ## 0.4.1
 

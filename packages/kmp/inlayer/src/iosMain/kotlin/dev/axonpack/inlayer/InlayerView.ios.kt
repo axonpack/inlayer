@@ -31,8 +31,8 @@ public actual fun InlayerView(
     val delegate = remember { NavigationDelegate(rules, onNativeRoute, bridge) }
     delegate.rules = rules
     delegate.onNativeRoute = onNativeRoute
-    val mediaDelegate = remember { MediaDelegate(media) }
-    mediaDelegate.policy = media
+    val uiDelegate = remember { UiDelegate(media) }
+    uiDelegate.policy = media
     val webView =
         remember {
             lateinit var webView: WKWebView
@@ -48,7 +48,7 @@ public actual fun InlayerView(
                 }
             webView = WKWebView(CGRectZero.readValue(), configuration)
             webView.navigationDelegate = delegate
-            webView.UIDelegate = mediaDelegate
+            webView.UIDelegate = uiDelegate
             webView.allowsBackForwardNavigationGestures = true
             bridge.origin = IOS_ORIGIN
             bridge.transport = { transport.send(webView, it) }
