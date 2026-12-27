@@ -8,7 +8,8 @@ import { bundleOrigin, TRANSPORT_SCRIPT } from "../consts/web-view.const";
 import { isInlayerMessage } from "../utils/inlayer-message.util";
 import { createBridge, wire } from "../services/bridge.service";
 import type { InlayerViewProps, InlayerViewRef } from "../types/inlayer-view.type";
-import { routeTarget } from "../utils/route-target.util";
+import { decideNavigation } from "../utils/navigation-decision.util";
+import { createRendererRecovery } from "../utils/renderer-recovery.util";
 import VendoredWebView from "../webview/WebView";
 import type { WebViewProps } from "../webview/WebView";
 import type { WebViewMessageEvent } from "../webview/WebViewTypes";
@@ -64,22 +65,20 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
 
   // After the renderer dies the page reloads once. If it dies again before the reloaded page
   // finishes loading, it stays down and only reports.
-  const recovering = useRef(false);
+  const [recovery] = useState(createRendererRecovery);
   const rendererStopped = () => {
-    const url = pageUrl.current;
-    if (recovering.current) {
-      link.report(
-        `The web view's renderer stopped again while reloading ${url}; not reloaded again`,
-      );
+    const { reload, message } = recovery.stopped(pageUrl.current);
+    if (!reload) {
+      link.report(message);
       return;
     }
-    recovering.current = true;
+    const url = pageUrl.current;
     link.reset();
     if (Platform.OS === "android") {
       setReplacement((last) => ({ key: last.key + 1, uri: url }));
       setCanGoBack(false);
     } else webView.current?.reload();
-    link.report(`The web view's renderer stopped; reloaded ${url}`);
+    link.report(message);
   };
 
   useEffect(() => {
@@ -126,7 +125,7 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
         props.onLoadStart?.(event);
       }}
       onLoadEnd={(event) => {
-        recovering.current = false;
+        recovery.loaded();
         props.onLoadEnd?.(event);
       }}
       onRenderProcessGone={(event) => {
@@ -143,12 +142,10 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
         props.onNavigationStateChange?.(state);
       }}
       onShouldStartLoadWithRequest={(request) => {
-        // Frames inside the page (embeds, ads) load on their own terms.
-        if (request.isTopFrame === false) return true;
-        const { target, path: to } = routeTarget(request.url, origin, routes);
-        if (target === "native") onNativeRoute?.(to);
-        if (target === "external") Linking.openURL(request.url).catch(() => {});
-        return target === "web";
+        const decision = decideNavigation(request, origin, routes);
+        if (decision.native !== undefined) onNativeRoute?.(decision.native);
+        if (decision.external) Linking.openURL(decision.external).catch(() => {});
+        return decision.load;
       }}
     />
   );
