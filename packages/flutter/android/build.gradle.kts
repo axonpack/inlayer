@@ -50,4 +50,5 @@ kotlin {
 
 dependencies {
     implementation("androidx.webkit:webkit:1.14.0")
+    implementation("androidx.core:core:1.13.1") // FileProvider, for camera capture from a file input
 }

@@ -143,7 +143,8 @@ sends without waiting and returns `void`, and the page can do the same with the 
 `$track("open")` runs your `track` handler and drops the result. Calls through `bridge.web` made
 before the page has loaded wait for it. When the page reloads, a call it already got fails at once
 with `TIMEOUT` and the message `The page reloaded`, and a call still waiting to go out goes to the
-new page.
+new page. In debug builds, when a page loads and doesn't call `inlayer()` within 10 seconds, the app
+logs a warning that starts with `inlayer: the page loaded 10 seconds ago and never called inlayer()`.
 
 ### `createBridge(options)`
 
@@ -151,6 +152,7 @@ new page.
 | ------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `native`     | the contract's `native` methods | What the page can call. Arguments and results must be JSON values.                                                                                                |
 | `timeoutMs`  | `number`                        | How long a call to the page waits before `TIMEOUT`. Default 30000.                                                                                                |
+| `timeouts`   | `{ [method]?: number }`         | Per-method timeouts in ms for calls to the page, keyed by the contract's `web` methods. `0` means no timeout.                                                     |
 | `onWebError` | `({ message, stack? }) => void` | Called with errors the page didn't catch, once per page load when the page speaks another protocol version, and when the view reloads after its renderer stopped. |
 
 It returns `{ web }`, whose methods call the page's handlers and whose `$` twins send to them
@@ -238,13 +240,18 @@ reloaded page has finished loading, the view doesn't reload again and `onWebErro
 
 Calls reject with an `InlayerError` whose `code` is one of:
 
-| Code             | When                                                                          |
-| ---------------- | ----------------------------------------------------------------------------- |
-| `UNKNOWN_METHOD` | The other side has no handler with that name.                                 |
-| `FORBIDDEN`      | The message came from a page that isn't on the app's origin, or from a frame. |
-| `TIMEOUT`        | No reply within `timeoutMs`, or the page reloaded before it replied.          |
-| `HANDLER_FAILED` | The handler threw. The message is the handler's.                              |
-| `VERSION`        | The page and the app speak different protocol versions.                       |
+| Code             | When                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ |
+| `UNKNOWN_METHOD` | The other side has no handler with that name.                                                                |
+| `FORBIDDEN`      | The message came from a page that isn't on the app's origin, or from a frame.                                |
+| `TIMEOUT`        | No reply in time (`timeoutMs`, or the method's entry in `timeouts`), or the page reloaded before it replied. |
+| `HANDLER_FAILED` | The handler threw. The message is the handler's.                                                             |
+| `VERSION`        | The page and the app speak different protocol versions.                                                      |
+
+A handler can fail with its own code: throw an error with an uppercase `code` that isn't in the table,
+for example `throw new InlayerError("OUT_OF_STOCK", "Sold out")` (`InlayerError` comes from
+`@inlayer/web`), and the page's call rejects with that `code` and message. Any other code arrives as
+`HANDLER_FAILED`. Codes the page's handlers throw reach the app's calls the same way.
 
 When the page was built with another protocol version, `onWebError` gets `{ message: "Protocol
 mismatch: the page speaks 1 and the app speaks 2. …" }` once per page load. Upgrade `@inlayer/web`

@@ -94,7 +94,9 @@ fun WebScreen() {
 - Android back walks the page's history while there is any, and the iOS swipe-back gesture is on.
 - On iOS the page is visible to VoiceOver and to UI test tools.
 - `media` decides what the page may do with the camera and microphone (see below).
-- `state.navigate("/items/7")` moves the page with the web app's own router. `state.goBack()` goes back in the page's history and returns false when there's nothing to go back to.
+- `state.navigate("/items/7")` moves the page with the web app's own router. `state.goBack()` goes back in the page's history and returns false when there's nothing to go back to. `state.reload()` reloads the page.
+- In debug builds, `devServerUrl = "http://10.0.2.2:3000"` loads the page from a dev server instead of the bundle, and the dev server's origin becomes the app origin for the bridge and the route rules. Release builds ignore it. The dev server isn't the bundled origin, so the page's camera and microphone requests are refused. Android needs cleartext traffic allowed for an `http` dev server in the debug build.
+- In debug builds, when the bundle has `_inlayer/contract.json`, the view logs a line for each method the contract's `native` list has that `bridge` doesn't handle, and for each handler the contract doesn't list (Logcat tag `inlayer` on Android, the console on iOS). Register handlers before the view first shows.
 
 ## Camera and microphone
 
@@ -128,19 +130,22 @@ bridge.send("showBanner", "Saved") // doesn't wait
 ```
 
 - Calls and sends to the page wait until the page's bridge is ready, then go out in order.
-- A call fails with `BridgeException` when the page answers with an error, when no answer arrives within `timeout` (30 seconds by default), or at once when the page reloads after it got the call (`TIMEOUT`, with the message `The page reloaded`). A call still waiting for the page goes to the new one. `code` holds the error code from `spec/RPC.md`, such as `TIMEOUT` or `HANDLER_FAILED`.
+- A call fails with `BridgeException` when the page answers with an error, when no answer arrives within `timeout` (30 seconds by default, or the method's entry in `timeouts`, where `Duration.ZERO` means no limit), or at once when the page reloads after it got the call (`TIMEOUT`, with the message `The page reloaded`). A call still waiting for the page goes to the new one. `code` holds the error code from `spec/RPC.md`, such as `TIMEOUT` or `HANDLER_FAILED`, or the page handler's own uppercase code.
+- A handler fails a call with its own code by throwing `BridgeException("OUT_OF_STOCK", "Sold out")`. An uppercase code that isn't one of the protocol's reaches the page as it is; any other code, and any other exception, becomes `HANDLER_FAILED` with the exception's message.
 - Only the main frame on the app origin may call the app. Other frames and origins get `FORBIDDEN`, and unknown methods get `UNKNOWN_METHOD`.
 - The page's uncaught errors and promise rejections reach `bridge.onWebError`. So does `Protocol mismatch: the page speaks 1 and the app speaks 2. …`, once per page load, when the page was built with another protocol version. Upgrade the page's `@inlayer/web` together with this package.
+- In debuggable builds, when a page loads and doesn't call `inlayer()` within 10 seconds, the view logs a line that starts with `inlayer: the page loaded 10 seconds ago and never called inlayer()` (Logcat tag `inlayer` on Android, the console on iOS).
 - Use the bridge from the main thread.
 
 ## Web view behaviour
 
 What the web view does on its own, the same as in the React Native host:
 
-- On Android, `<input type=file>` opens the system file picker. Taking a photo from the input isn't supported yet.
+- On Android, `<input type=file>` opens the system file picker, with the camera offered next to it when the input takes images or videos (`accept` empty, `image/*`, `video/*` or a matching extension). With the `capture` attribute the camera opens straight away. When the app declares `android.permission.CAMERA` and doesn't hold it yet, the input asks for it first, and if the user refuses, only the picker shows. The library declares a `FileProvider` with the authority `${applicationId}.inlayer.files` for the camera's output, so it doesn't clash with the app's own providers.
 - When the web view's renderer stops (it crashed, or the system killed it for memory), the view reloads the page on the same URL and `bridge.onWebError` gets `The web view's renderer stopped; reloaded <url>`. Calls the old page had already received fail with `TIMEOUT`.
 - On iOS, `alert()`, `confirm()` and `prompt()` show native alerts. Android's web view shows its own.
 - In debug builds the page can be inspected: Safari's Web Inspector on iOS 16.4+ (a debug binary), and Chrome DevTools (`chrome://inspect`) on Android (a debuggable app). Release builds can't be inspected.
+- On Android the page can't load `file://` or `content://` URLs (`allowFileAccess` and `allowContentAccess` are off). Every file it needs comes from the app origin.
 - `window.open()` and links with `target="_blank"` don't open a second web view. The URL goes through the route rules like any navigation: a page of the app opens in place, and other origins open in the system browser.
 
 ## Storage
@@ -162,10 +167,11 @@ fun InlayerView(
     rules: List<RouteRule> = emptyList(),
     onNativeRoute: (path: String) -> Unit = {},
     media: MediaPolicy = MediaPolicy.Prompt,
+    devServerUrl: String? = null,
 )
 ```
 
-Shows the bundled `inlayer-www` folder from the app origin, opening at `state.initialPath`, with `bridge` connected to the page. `media` answers the page's camera and microphone requests (see [Camera and microphone](#camera-and-microphone)).
+Shows the bundled `inlayer-www` folder from the app origin, opening at `state.initialPath`, with `bridge` connected to the page. `media` answers the page's camera and microphone requests (see [Camera and microphone](#camera-and-microphone)). In debug builds (a debuggable app on Android, a debug binary on iOS), `devServerUrl` loads the page from that dev server's origin instead; release builds ignore it.
 
 ### `MediaPolicy`
 
@@ -179,20 +185,22 @@ Shows the bundled `inlayer-www` folder from the app origin, opening at `state.in
 | `initialPath: String`                     | The path the view opens at                                                |
 | `navigate(path: String)`                  | Sends the page to `path` with its own router, once the page is ready      |
 | `goBack(): Boolean`                       | Goes back in the page's history; false when there's nothing to go back to |
+| `reload()`                                | Reloads the page                                                          |
 
 ### `Bridge`
 
-| Member                                                                    | What it does                                                                                                    |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `Bridge(timeout: Duration = 30.seconds)`                                  | Creates a bridge. `timeout` applies to calls to the page                                                        |
-| `handle(method) { … }`                                                    | Registers a method the page can call. Read arguments with `arg<T>(index)`; return the value, or `Unit` for none |
-| `handleJson(method) { args: JsonArray -> JsonElement? }`                  | The same with raw JSON; return null for no value                                                                |
-| `call<R>(method)`, `call<A, R>(method, a)`, `call<A, B, R>(method, a, b)` | Calls a page method and returns its value. Suspends                                                             |
-| `callJson(method, args: List<JsonElement>): JsonElement?`                 | The same with raw JSON                                                                                          |
-| `send(method)`, `send<A>(method, a)`                                      | Sends a page method without waiting, as a signal                                                                |
-| `sendJson(method, args: List<JsonElement>)`                               | The same with raw JSON                                                                                          |
-| `onWebError: ((message: String, stack: String?) -> Unit)?`                | Receives the page's uncaught errors and rejections, and a protocol mismatch once per page load                  |
-| `timeout: Duration`                                                       | How long a call waits for the page                                                                              |
+| Member                                                                                 | What it does                                                                                                                             |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `Bridge(timeout: Duration = 30.seconds, timeouts: Map<String, Duration> = emptyMap())` | Creates a bridge. `timeout` applies to calls to the page; `timeouts` overrides it per method, and `Duration.ZERO` there means no timeout |
+| `handle(method) { … }`                                                                 | Registers a method the page can call. Read arguments with `arg<T>(index)`; return the value, or `Unit` for none                          |
+| `handleJson(method) { args: JsonArray -> JsonElement? }`                               | The same with raw JSON; return null for no value                                                                                         |
+| `call<R>(method)`, `call<A, R>(method, a)`, `call<A, B, R>(method, a, b)`              | Calls a page method and returns its value. Suspends                                                                                      |
+| `callJson(method, args: List<JsonElement>): JsonElement?`                              | The same with raw JSON                                                                                                                   |
+| `send(method)`, `send<A>(method, a)`                                                   | Sends a page method without waiting, as a signal                                                                                         |
+| `sendJson(method, args: List<JsonElement>)`                                            | The same with raw JSON                                                                                                                   |
+| `onWebError: ((message: String, stack: String?) -> Unit)?`                             | Receives the page's uncaught errors and rejections, and a protocol mismatch once per page load                                           |
+| `timeout: Duration`                                                                    | How long a call waits for the page                                                                                                       |
+| `timeouts: Map<String, Duration>`                                                      | Per-method timeouts that override `timeout`                                                                                              |
 
 Method names match `^[A-Za-z_][A-Za-z0-9_]*$`. `handle`, `call` and `send` throw `IllegalArgumentException` for other names, including any name that starts with `$`.
 
@@ -205,7 +213,7 @@ Method names match `^[A-Za-z_][A-Za-z0-9_]*$`. `handle`, `call` and `send` throw
 
 ### `BridgeException`
 
-Thrown by `call` and `callJson`. `code` is `TIMEOUT`, `HANDLER_FAILED`, `UNKNOWN_METHOD`, `FORBIDDEN` or `VERSION`, and `message` says what happened.
+Thrown by `call` and `callJson`. `code` is `TIMEOUT`, `HANDLER_FAILED`, `UNKNOWN_METHOD`, `FORBIDDEN`, `VERSION` or the page handler's own uppercase code, and `message` says what happened. Throw one from a handler to send your own code to the page.
 
 ### `RouteRule` and `RouteTarget`
 

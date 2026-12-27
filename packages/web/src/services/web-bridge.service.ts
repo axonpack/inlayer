@@ -16,6 +16,8 @@ export type InlayerOptions<C extends AnyContract> = {
   web: Handlers<C["web"]>;
   /** How long a call waits for the app before it fails with `TIMEOUT`. The first call to `inlayer` sets it. */
   timeoutMs?: number;
+  /** Per-method timeouts in ms that override `timeoutMs`, such as `{ pickPhoto: 0 }`. `0` means no timeout. Set by the first call too. */
+  timeouts?: { [K in keyof C["native"]]?: number };
 };
 
 export type WebBridge<C extends AnyContract> = {
@@ -34,18 +36,20 @@ const unavailable = callerProxy(
 );
 
 function navigate(path: unknown) {
-  if (typeof path !== "string" || !path.startsWith("/")) return;
+  // A path on this origin only: `//host` and `/\host` would leave it.
+  if (typeof path !== "string" || !/^\/(?![/\\])/.test(path)) return;
   const router = (window as unknown as { next?: { router?: { push(href: string): void } } }).next
     ?.router;
   if (router) router.push(path);
   else window.location.assign(path);
 }
 
-function install(host: Transport, timeoutMs?: number): Peer {
+function install(host: Transport, options: InlayerOptions<AnyContract>): Peer {
   const created = createPeer({
     handlers: {},
     send: (text) => host.postMessage(text),
-    timeoutMs,
+    timeoutMs: options.timeoutMs,
+    timeouts: options.timeouts,
     // An older host can't read anything the page sends, so tell the developer here.
     onMismatch: (version) => console.error(mismatchMessage("app", version)),
   });
@@ -71,7 +75,7 @@ function install(host: Transport, timeoutMs?: number): Peer {
 export function inlayer<C extends AnyContract>(options: InlayerOptions<C>): WebBridge<C> {
   const host = transport();
   if (!host) return { native: unavailable as unknown as Caller<C["native"]>, available: false };
-  peer ??= install(host, options.timeoutMs);
+  peer ??= install(host, options as InlayerOptions<AnyContract>);
   peer.setHandlers({
     ...(options.web as Record<string, (...args: any[]) => unknown>),
     [NAVIGATE]: navigate,

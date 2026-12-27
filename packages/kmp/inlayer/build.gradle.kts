@@ -51,6 +51,7 @@ kotlin {
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
         withHostTest {}
+        androidResources { enable = true } // res/xml/inlayer_file_paths.xml for the camera's FileProvider
     }
     iosArm64()
     iosSimulatorArm64()
@@ -72,6 +73,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose) // BackHandler
             implementation(libs.androidx.webkit) // the transport's web message listener
+            implementation(libs.androidx.core) // FileProvider, for camera capture from a file input
         }
     }
 }

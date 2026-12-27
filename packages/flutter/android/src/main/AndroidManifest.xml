@@ -1,4 +1,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- The web view refuses every load without it, even though each request is served in-app. -->
   <uses-permission android:name="android.permission.INTERNET" />
+
+  <application>
+    <!-- Shares the camera's output file for file inputs; its own authority, next to the app's providers. -->
+    <provider
+      android:name="dev.axonpack.inlayer.InlayerFileProvider"
+      android:authorities="${applicationId}.inlayer.files"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/inlayer_file_paths" />
+    </provider>
+  </application>
 </manifest>

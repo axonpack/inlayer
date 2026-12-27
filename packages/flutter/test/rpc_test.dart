@@ -33,6 +33,10 @@ void main() {
               calls.add(['fail', args]);
               throw const InlayerBridgeError('HANDLER_FAILED', 'boom');
             },
+            'failWith': (args) {
+              calls.add(['failWith', args]);
+              throw InlayerBridgeError(args.first! as String, 'boom');
+            },
             'log': (args) => calls.add(['log', args]),
           },
         );
@@ -50,7 +54,8 @@ void main() {
         expect(sent, hasLength(1));
         final reply = sent.single as Map<String, Object?>;
         final error = expected['error'] as Map<String, Object?>?;
-        if (error != null && error['code'] != 'HANDLER_FAILED') {
+        // Error messages are compared only when the case gives one.
+        if (error != null && error['message'] == null) {
           expect((reply['error'] as Map)['code'], error['code']);
           expect({...reply}..remove('error'), {...expected}..remove('error'));
         } else {
@@ -165,6 +170,30 @@ void main() {
       });
       expect(got?.message, 'boom');
       expect(got?.stack, 'at x');
+    });
+  });
+
+  test('calls onNoReady when a page sends no ready within 10 seconds', () {
+    fakeAsync((async) {
+      var hints = 0;
+      final rpc = InlayerRpc(
+        origin: 'https://inlayer.localhost',
+        send: (_) {},
+        onNoReady: () => hints++,
+      );
+      rpc.pageStarted();
+      async.elapse(const Duration(milliseconds: 9999));
+      expect(hints, 0);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(hints, 1);
+      rpc.pageStarted();
+      rpc.receive(
+        '{"v":2,"ready":true}',
+        from: 'https://inlayer.localhost',
+        mainFrame: true,
+      );
+      async.elapse(const Duration(seconds: 10));
+      expect(hints, 1);
     });
   });
 }

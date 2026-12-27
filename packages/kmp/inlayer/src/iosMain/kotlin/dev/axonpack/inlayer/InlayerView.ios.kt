@@ -2,6 +2,7 @@ package dev.axonpack.inlayer
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -11,9 +12,13 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
 import kotlinx.coroutines.launch
 import platform.CoreGraphics.CGRectZero
+import platform.Foundation.NSBundle
 import platform.Foundation.NSSelectorFromString
+import platform.Foundation.NSString
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLRequest
+import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.stringWithContentsOfFile
 import platform.WebKit.WKWebView
 import platform.WebKit.WKWebViewConfiguration
 import kotlin.experimental.ExperimentalNativeApi
@@ -28,10 +33,12 @@ public actual fun InlayerView(
     rules: List<RouteRule>,
     onNativeRoute: (path: String) -> Unit,
     media: MediaPolicy,
+    devServerUrl: String?,
 ) {
     val scope = rememberCoroutineScope()
     // WebKit only takes a scheme handler before the web view exists, and keeps its delegates weakly.
-    val delegate = remember { NavigationDelegate(rules, onNativeRoute, bridge) }
+    val origin = remember { pageOrigin(devServerUrl, Platform.isDebugBinary, IOS_ORIGIN) }
+    val delegate = remember { NavigationDelegate(origin, rules, onNativeRoute, bridge) }
     delegate.rules = rules
     delegate.onNativeRoute = onNativeRoute
     val uiDelegate = remember { UiDelegate(media, delegate) }
@@ -41,8 +48,8 @@ public actual fun InlayerView(
             lateinit var webView: WKWebView
             lateinit var transport: WebTransport
             transport =
-                WebTransport { text, origin, mainFrame ->
-                    scope.launch { bridge.receive(text, origin, mainFrame)?.let { transport.send(webView, it) } }
+                WebTransport(origin) { text, sender, mainFrame ->
+                    scope.launch { bridge.receive(text, sender, mainFrame)?.let { transport.send(webView, it) } }
                 }
             val configuration =
                 WKWebViewConfiguration().apply {
@@ -57,13 +64,24 @@ public actual fun InlayerView(
             if (Platform.isDebugBinary && webView.respondsToSelector(NSSelectorFromString("setInspectable:"))) {
                 webView.inspectable = true
             }
-            bridge.origin = IOS_ORIGIN
+            if (Platform.isDebugBinary) bridge.onNoReady = { println(Bridge.NO_READY_MESSAGE) }
+            bridge.scope = scope
+            bridge.origin = origin
             bridge.transport = { transport.send(webView, it) }
             state.bridge = bridge
             state.goBackHandler = { webView.canGoBack.also { if (it) webView.goBack() } }
-            NSURL.URLWithString(IOS_ORIGIN + state.initialPath)?.let { webView.loadRequest(NSURLRequest(it)) }
+            state.reloadHandler = { webView.reload() }
+            NSURL.URLWithString(origin + state.initialPath)?.let { webView.loadRequest(NSURLRequest(it)) }
             webView
         }
+    if (Platform.isDebugBinary) {
+        LaunchedEffect(Unit) {
+            val path = NSBundle.mainBundle.resourcePath + "/inlayer-www/$CONTRACT_PATH"
+            NSString.stringWithContentsOfFile(path, NSUTF8StringEncoding, null)?.let { contract ->
+                contractWarnings(contract, bridge.handlerNames).forEach(::println)
+            }
+        }
+    }
     DisposableEffect(webView) {
         onDispose {
             bridge.transport = null

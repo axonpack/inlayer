@@ -63,6 +63,14 @@ describe("inside an app", () => {
     expect(assign).toHaveBeenCalledWith("/items/9");
   });
 
+  it("ignores a navigate that would leave the origin", async () => {
+    assign.mockClear();
+    for (const path of ["//evil.example/x", "/\\evil.example", "https://evil.example", "items"])
+      fromHost({ v: 2, method: "inlayer:navigate", args: [path] });
+    await tick();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it("logs a host on another protocol version once", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     fromHost({ v: 1, method: "refresh", args: [] });

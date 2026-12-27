@@ -59,18 +59,18 @@ package together.
 | Fixed origin, route table, `404.html`                      | Yes                | Yes     | Yes |
 | Typed calls both ways, `$` signals, protocol version check | Yes                | Yes     | Yes |
 | Calls lost to a reload fail with `TIMEOUT`                 | Yes                | Yes     | Yes |
-| Error code from a thrown error                             | 1.0                | 1.0     | 1.0 |
-| Timeout per method                                         | 1.0                | 1.0     | 1.0 |
+| Error code from a thrown error                             | Yes                | Yes     | Yes |
+| Timeout per method                                         | Yes                | Yes     | Yes |
 | Go back, with the Android back button and iOS swipe-back   | Yes                | Yes     | Yes |
-| `navigate(path)`                                           | Yes                | 1.0     | Yes |
-| Reload                                                     | Yes                | Yes     | 1.0 |
-| Dev server URL in debug builds                             | Yes                | Yes     | 1.0 |
-| Debug check of handler names against `contract.json`       | No, types cover it | Yes     | 1.0 |
+| `navigate(path)`                                           | Yes                | Yes     | Yes |
+| Reload                                                     | Yes                | Yes     | Yes |
+| Dev server URL in debug builds                             | Yes                | Yes     | Yes |
+| Debug check of handler names against `contract.json`       | No, types cover it | Yes     | Yes |
 | Reload after the renderer stops, reported to `onWebError`  | Yes                | Yes     | Yes |
 | `window.open` and `target="_blank"` follow the route rules | Yes                | Yes     | Yes |
 | Camera and microphone policy (`deny`, `prompt`, `grant`)   | Yes                | Yes     | Yes |
-| Camera capture from a file input on Android                | Yes                | 1.0     | 1.0 |
-| Android file and content access off                        | Yes                | Yes     | 1.0 |
+| Camera capture from a file input on Android                | Yes                | Yes     | Yes |
+| Android file and content access off                        | Yes                | Yes     | Yes |
 | Page inspectable in debug builds only                      | Yes                | Yes     | Yes |
 
 ## Limits

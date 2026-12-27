@@ -14,7 +14,7 @@ export type Message = {
   args?: unknown[];
   ok?: boolean;
   value?: unknown;
-  error?: { code: ErrorCode; message: string };
+  error?: { code: ErrorCode | (string & {}); message: string };
   ready?: true;
 };
 

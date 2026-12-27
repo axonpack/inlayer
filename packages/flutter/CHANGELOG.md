@@ -1,5 +1,17 @@
 ## Unreleased
 
+- Android: the page can't load `content://` URLs (`allowContentAccess` is off, as `file://`
+  already was). Files picked from a file input still reach the page.
+- Android: a file input that takes images or videos offers the camera next to the file picker, and
+  opens it straight away with `capture`.
+- `InlayerController.navigate(path)` moves the page with the web app's own router, as on React
+  Native and KMP.
+- Debug builds print a hint when a page loads and doesn't call `inlayer()` within 10 seconds.
+- `InlayerView(timeouts: {...})` sets a timeout per page method for the controller's calls;
+  `Duration.zero` means no timeout.
+- A handler that throws `InlayerBridgeError` with its own uppercase code, such as
+  `InlayerBridgeError('OUT_OF_STOCK', 'Sold out')`, fails the page's call with that code. Protocol
+  codes and lowercase codes still arrive as `HANDLER_FAILED`.
 - Android: `<input type=file>` opens the system file picker.
 - A renderer crash no longer takes the app down on Android or leaves a blank page on iOS: the view
   reloads the page and `onWebError` reports it.

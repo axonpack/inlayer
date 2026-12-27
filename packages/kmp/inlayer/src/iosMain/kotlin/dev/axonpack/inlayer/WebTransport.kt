@@ -20,6 +20,7 @@ private const val PAGE_SCRIPT =
  * the main frame and passes each message, with its frame and origin, to [onMessage].
  */
 internal class WebTransport(
+    private val appOrigin: String,
     private val onMessage: (text: String, origin: String, mainFrame: Boolean) -> Unit,
 ) : NSObject(),
     WKScriptMessageHandlerProtocol {
@@ -56,7 +57,7 @@ internal class WebTransport(
         text: String,
     ) {
         val url = webView.URL?.absoluteString ?: return
-        if (url != IOS_ORIGIN && !url.startsWith("$IOS_ORIGIN/")) return
+        if (url != appOrigin && !url.startsWith("$appOrigin/")) return
         webView.evaluateJavaScript(
             "window.dispatchEvent(new MessageEvent(\"$NAME\",{data:${JsonPrimitive(text)}}))",
             null,

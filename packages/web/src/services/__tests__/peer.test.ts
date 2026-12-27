@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import fixture from "../../../../../spec/fixtures/rpc.json" with { type: "json" };
 import { WEB_ERROR } from "../../consts/protocol.const.js";
+import { InlayerError } from "../../utils/inlayer-error.util.js";
 import { createPeer } from "../peer.service.js";
 
 type Reply = { ok: boolean; error?: { code: string; message?: string } } & Record<string, unknown>;
@@ -25,6 +26,10 @@ describe("receiving (spec/fixtures/rpc.json)", () => {
           calls.push(["fail", args]);
           throw new Error("boom");
         },
+        failWith: (...args: unknown[]) => {
+          calls.push(["failWith", args]);
+          throw new InlayerError(args[0] as string, "boom");
+        },
         log: (...args: unknown[]) => {
           calls.push(["log", args]);
         },
@@ -37,7 +42,7 @@ describe("receiving (spec/fixtures/rpc.json)", () => {
 
     const reply = sent[0] === undefined ? null : (JSON.parse(sent[0]) as Reply);
     const want = test.reply as Reply | null;
-    // Error messages are compared only for HANDLER_FAILED.
+    // Error messages are compared only when the case gives one.
     if (reply?.error && want?.error?.message === undefined) delete reply.error.message;
     expect(reply).toEqual(want);
     expect(sent.length).toBeLessThanOrEqual(1);
@@ -99,5 +104,21 @@ describe("calling", () => {
     expect(send).toHaveBeenCalledTimes(2);
     await host.receive(JSON.stringify({ v: 2, ready: true }));
     expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  it("tells the host when a page loaded and sent no ready within 10 seconds", async () => {
+    vi.useFakeTimers();
+    const onNoReady = vi.fn();
+    const host = createPeer({ handlers: {}, send: () => {}, waitForReady: true, onNoReady });
+    host.reset();
+    vi.advanceTimersByTime(9_999);
+    expect(onNoReady).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(onNoReady).toHaveBeenCalledOnce();
+    host.reset();
+    await host.receive(JSON.stringify({ v: 2, ready: true }));
+    vi.advanceTimersByTime(10_000);
+    expect(onNoReady).toHaveBeenCalledOnce();
+    vi.useRealTimers();
   });
 });

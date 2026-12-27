@@ -1,7 +1,11 @@
 package dev.axonpack.inlayer
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -27,7 +31,11 @@ public class Args(
     public inline fun <reified T> arg(index: Int): T = Json.decodeFromJsonElement(json.getOrElse(index) { JsonNull })
 }
 
-/** A failed bridge call. [code] is one of the error codes in `spec/RPC.md`, such as `TIMEOUT`. */
+/**
+ * A failed bridge call. [code] is one of the error codes in `spec/RPC.md`, such as `TIMEOUT`, or the
+ * handler's own code. Throw one from a handler (`BridgeException("OUT_OF_STOCK", "Sold out")`) to send
+ * an uppercase code that isn't reserved to the page; any other code becomes `HANDLER_FAILED`.
+ */
 public class BridgeException(
     public val code: String,
     message: String,
@@ -38,9 +46,13 @@ public class BridgeException(
  * [handle], call the page's methods with [call], and send any of them without waiting with [send] (a
  * signal, with no id). A signal from the page runs its handler and drops the result.
  * Arguments and results go through kotlinx.serialization. Use it from the main thread.
+ *
+ * Calls to the page fail after [timeout], or after the method's entry in [timeouts], where
+ * [Duration.ZERO] means no timeout: `Bridge(timeouts = mapOf("confirmPayment" to Duration.ZERO))`.
  */
 public class Bridge(
     public val timeout: Duration = 30.seconds,
+    public val timeouts: Map<String, Duration> = emptyMap(),
 ) {
     private val handlers: MutableMap<String, suspend (JsonArray) -> JsonElement?> = mutableMapOf()
     private val pending = mutableMapOf<String, CompletableDeferred<JsonElement?>>()
@@ -55,6 +67,14 @@ public class Bridge(
     /** Set by the view: sends text to the page, and the app origin the page must be on. */
     internal var transport: ((String) -> Unit)? = null
     internal var origin: String = ""
+
+    /** The registered method names, for the view's debug `contract.json` check. */
+    internal val handlerNames: Set<String> get() = handlers.keys
+
+    /** Set by the view in debug builds: runs in [scope] when a page sends no `ready` within 10 s of loading. */
+    internal var onNoReady: (() -> Unit)? = null
+    internal var scope: CoroutineScope? = null
+    private var noReady: Job? = null
 
     /** Registers [method] with a handler that gets the raw JSON arguments. Return null for no value. */
     public fun handleJson(
@@ -74,7 +94,7 @@ public class Bridge(
         noinline handler: suspend Args.() -> R,
     ): Unit = handleJson(method) { encode(Args(it).handler()) }
 
-    /** Calls the page's [method] and waits for its value. Throws [BridgeException] on an error reply or [timeout]. */
+    /** Calls the page's [method] and waits for its value. Throws [BridgeException] on an error reply or a timeout. */
     public suspend fun callJson(
         method: String,
         args: List<JsonElement> = emptyList(),
@@ -85,9 +105,10 @@ public class Bridge(
         pending[id] = result
         try {
             post(message(id, method, args), id)
-            return withTimeout(timeout) { result.await() }
+            val limit = timeouts[method] ?: timeout
+            return if (limit == Duration.ZERO) result.await() else withTimeout(limit) { result.await() }
         } catch (_: TimeoutCancellationException) {
-            throw BridgeException("TIMEOUT", "$method got no answer in $timeout")
+            throw BridgeException("TIMEOUT", "$method got no answer in ${timeouts[method] ?: timeout}")
         } finally {
             pending.remove(id)
         }
@@ -132,6 +153,14 @@ public class Bridge(
     internal fun pageStarted() {
         ready = false
         reported = false
+        noReady?.cancel()
+        noReady =
+            onNoReady?.let { hint ->
+                scope?.launch {
+                    delay(10.seconds)
+                    hint()
+                }
+            }
         val queued = queue.mapNotNull { it.first }.toSet()
         pending.filterKeys { it !in queued }.values.forEach {
             it.completeExceptionally(BridgeException("TIMEOUT", "The page reloaded"))
@@ -209,12 +238,14 @@ public class Bridge(
                 )
             }
         } catch (e: Exception) {
-            fail("HANDLER_FAILED", e.message ?: e.toString())
+            val code = (e as? BridgeException)?.code?.takeIf { APP_CODE.matches(it) && it !in RESERVED }
+            fail(code ?: "HANDLER_FAILED", e.message ?: e.toString())
         }
     }
 
     private fun markReady() {
         ready = true
+        noReady?.cancel()
         queue.forEach { transport?.invoke(it.second) }
         queue.clear()
     }
@@ -277,7 +308,12 @@ public class Bridge(
     internal companion object {
         const val VERSION = 2
         const val LOAD_MARKER = "__inlayer:load"
+        const val NO_READY_MESSAGE =
+            "inlayer: the page loaded 10 seconds ago and never called inlayer(), so calls to it wait. " +
+                "Call inlayer() in code that every page loads, such as the root layout."
         val METHOD = Regex("""^[A-Za-z_][A-Za-z0-9_]*$""")
+        val APP_CODE = Regex("""^[A-Z][A-Z0-9_]*$""")
+        val RESERVED = setOf("UNKNOWN_METHOD", "FORBIDDEN", "HANDLER_FAILED", "VERSION", "TIMEOUT", "UNAVAILABLE")
     }
 }
 

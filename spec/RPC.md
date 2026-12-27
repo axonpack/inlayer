@@ -84,10 +84,10 @@ handlers and contracts always use the plain name.
 Method names match `^[A-Za-z_][A-Za-z0-9_]*$`. Names starting with `inlayer:` are reserved for the
 protocol and always sent as signals:
 
-| Method             | Direction   | Args                    | Meaning                                    |
-| ------------------ | ----------- | ----------------------- | ------------------------------------------ |
-| `inlayer:navigate` | host → page | `[path]`                | Client-side navigation to `path`           |
-| `inlayer:error`    | page → host | `[{ message, stack? }]` | An uncaught error or rejection in the page |
+| Method             | Direction   | Args                    | Meaning                                                                                                                              |
+| ------------------ | ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `inlayer:navigate` | host → page | `[path]`                | Client-side navigation to `path`. The page ignores a `path` that doesn't start with one `/` (`//host` and `/\host` leave the origin) |
+| `inlayer:error`    | page → host | `[{ message, stack? }]` | An uncaught error or rejection in the page                                                                                           |
 
 ## Errors
 
@@ -95,13 +95,27 @@ protocol and always sent as signals:
 | ---------------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
 | `UNKNOWN_METHOD` | receiver  | No handler for the method. Only own handler names count, so `toString`, `constructor` and `__proto__` are unknown |
 | `FORBIDDEN`      | host      | The call came from another origin or from a frame inside the page                                                 |
-| `HANDLER_FAILED` | receiver  | The handler threw or rejected. `message` is the error's message                                                   |
+| `HANDLER_FAILED` | receiver  | The handler threw or rejected without an app code (see below). `message` is the error's message                   |
 | `VERSION`        | receiver  | `v` isn't a version the receiver speaks (see "Versions")                                                          |
-| `TIMEOUT`        | caller    | No answer in time (30 seconds by default). The call is dropped                                                    |
+| `TIMEOUT`        | caller    | No answer in time (30 seconds by default, see "Timeouts"). The call is dropped                                    |
 | `UNAVAILABLE`    | caller    | The page called the host outside an app (no `__inlayerTransport`). The call fails at once                         |
+
+A handler can fail a call with its own code: when the thrown error has a string `code` that matches
+`^[A-Z][A-Z0-9_]*$` and isn't one of the codes above, the reply carries that code and the error's
+message, for example `{ "code": "OUT_OF_STOCK", "message": "Sold out" }`. Any other code, a reserved
+one or a lowercase one included, becomes `HANDLER_FAILED`. There is no extra data field. The error
+with a code is `InlayerError` in `@inlayer/web` (any thrown object with a string `code` counts),
+`InlayerBridgeError` in Flutter and `BridgeException` in KMP.
 
 The receiver checks in this order: version, origin and frame, method, handler. A failed check on a
 call with an `id` gets an error reply. A failed check on a signal is dropped.
+
+### Timeouts
+
+Each caller has a default timeout (30 seconds) and a `timeouts` map from method name to
+milliseconds (a `Duration` in Flutter and KMP) that overrides it for that method. `0` means the call
+waits for its answer however long it takes; it still fails with `TIMEOUT` when the page reloads.
+Signals never time out.
 
 ## Origin and frame checks
 
@@ -126,6 +140,9 @@ check both on every message. The page accepts messages only through the `__inlay
   arrive after `ready` (Android's `doUpdateVisitedHistory` also fires on every history change), and a
   reset after `ready` leaves the queue closed for good.
 - The page never waits for the host: `__inlayerTransport` exists before page scripts run.
+- In debug builds, a host that gets no `ready` within 10 seconds of a load marker logs `inlayer: the
+  page loaded 10 seconds ago and never called inlayer(), so calls to it wait. Call inlayer() in code
+  that every page loads, such as the root layout.` Release builds log nothing.
 
 ## Contract file
 
@@ -136,28 +153,30 @@ check both on every message. The page accepts messages only through the `__inlay
 ```
 
 `native` lists the methods the host implements and `web` the ones the page implements. The check is
-optional and debug-only, and compares names, not types. Flutter runs it: in debug builds it compares
-its handlers with the list and warns about missing and extra names. Release builds don't read the
+optional and debug-only, and compares names, not types. Flutter and KMP run it: in debug builds they compare
+their handlers with the list and warn about missing and extra names. Release builds don't read the
 file. `@inlayer/web` and React Native don't run it, because the TypeScript contract already makes a
 missing or extra handler a type error. A host without the check ignores the file.
 
 ## Fixtures
 
-`fixtures/rpc.json` runs a receiver with three handlers and checks its reply to each message:
+`fixtures/rpc.json` runs a receiver with four handlers and checks its reply to each message:
 
 - `echo(x)` returns `x`
 - `fail()` throws an error with the message `boom`
+- `failWith(code)` throws an error with the code `code` and the message `boom`
 - `log(...args)` records its arguments
 
 Signals (messages with no `id`) run the same handlers and never get a reply. Each case gives the sender (`origin`, `mainFrame`), the message text, the expected reply (or `null`
 for none), the expected handler calls, and `report`, the number of version mismatch reports (0
-when left out). A reply's `error` is compared by `code` only, except for
-`HANDLER_FAILED`, where `message` is compared too. The receiver's app origin is the fixture's
+when left out). A reply's `error` is compared by `code`, and by `message` too
+when the case gives one. The receiver's app origin is the fixture's
 `origin`.
 
 `fixtures/rpc-caller.json` runs a caller through a list of steps and checks what it sent and how each
 call settled. Every host runs every case. The page runs only the cases without `"host": true`. The
-loader sets the caller's timeout to the fixture's `timeoutMs`, and a host's app origin to `origin`.
+loader sets the caller's timeout to the fixture's `timeoutMs`, its `timeouts` map to the fixture's
+`timeouts`, and a host's app origin to `origin`.
 
 | Step                        | What the loader does                                                           |
 | --------------------------- | ------------------------------------------------------------------------------ |

@@ -1,5 +1,6 @@
 package dev.axonpack.inlayer
 
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -38,6 +39,10 @@ class BridgeReceiveTest {
                     calls.add(call("fail", it))
                     error("boom")
                 }
+                bridge.handleJson("failWith") {
+                    calls.add(call("failWith", it))
+                    throw BridgeException(it[0].jsonPrimitive.content, "boom")
+                }
                 bridge.handleJson("log") {
                     calls.add(call("log", it))
                     null
@@ -51,11 +56,8 @@ class BridgeReceiveTest {
                         from.getValue("mainFrame").jsonPrimitive.boolean,
                     )
                 val name = case.getValue("name").jsonPrimitive.content
-                assertEquals(
-                    comparable(case.getValue("reply")),
-                    comparable(reply?.let(Json::parseToJsonElement) ?: JsonNull),
-                    name,
-                )
+                val want = case.getValue("reply")
+                assertEquals(want, comparable(reply?.let(Json::parseToJsonElement) ?: JsonNull, want), name)
                 assertEquals(case.getValue("calls").jsonArray.toList(), calls, name)
                 assertEquals(case["report"]?.jsonPrimitive?.int ?: 0, reports, name)
             }
@@ -81,17 +83,50 @@ class BridgeReceiveTest {
             assertEquals(2, reports.size)
         }
 
+    @Test
+    fun hintsWhenThePageSendsNoReady() =
+        runTest {
+            var hints = 0
+            val bridge =
+                Bridge().apply {
+                    origin = "https://inlayer.localhost"
+                    scope = backgroundScope
+                    onNoReady = { hints++ }
+                }
+
+            suspend fun page(text: String) = bridge.receive(text, bridge.origin, mainFrame = true)
+            page(Bridge.LOAD_MARKER)
+            advanceTimeBy(9_999)
+            assertEquals(0, hints)
+            advanceTimeBy(2)
+            assertEquals(1, hints)
+            page(Bridge.LOAD_MARKER)
+            page("""{"v":2,"ready":true}""")
+            advanceTimeBy(10_001)
+            assertEquals(1, hints)
+        }
+
     private fun call(
         method: String,
         args: JsonArray,
     ) = JsonArray(listOf(JsonPrimitive(method), args))
 
-    // Errors compare by code, except HANDLER_FAILED, which compares the message too.
-    private fun comparable(reply: JsonElement): JsonElement {
+    // Errors compare by code, and by message only when the case gives one.
+    private fun comparable(
+        reply: JsonElement,
+        want: JsonElement,
+    ): JsonElement {
         val obj = reply as? JsonObject ?: return reply
         val error = obj["error"]?.jsonObject ?: return obj
-        val code = error.getValue("code")
-        val kept = if (code.jsonPrimitive.content == "HANDLER_FAILED") error else JsonObject(mapOf("code" to code))
+        val wantError = (want as? JsonObject)?.get("error") as? JsonObject
+        val kept =
+            if (wantError?.containsKey("message") ==
+                true
+            ) {
+                error
+            } else {
+                JsonObject(mapOf("code" to error.getValue("code")))
+            }
         return JsonObject(obj + ("error" to kept))
     }
 }

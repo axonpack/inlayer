@@ -1,7 +1,7 @@
 {
   "version": 1,
   "origin": "https://inlayer.localhost",
-  "handlers": ["echo", "fail", "log"],
+  "handlers": ["echo", "fail", "log", "failWith"],
   "cases": [
     {
       "name": "call returns the handler's value",
@@ -49,6 +49,60 @@
         }
       },
       "calls": [["fail", []]]
+    },
+    {
+      "name": "a handler's own uppercase code passes through",
+      "from": {
+        "origin": "https://inlayer.localhost",
+        "mainFrame": true
+      },
+      "message": "{\"v\":2,\"id\":\"14\",\"method\":\"failWith\",\"args\":[\"OUT_OF_STOCK\"]}",
+      "reply": {
+        "v": 2,
+        "id": "14",
+        "ok": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "boom"
+        }
+      },
+      "calls": [["failWith", ["OUT_OF_STOCK"]]]
+    },
+    {
+      "name": "a reserved code from a handler is HANDLER_FAILED",
+      "from": {
+        "origin": "https://inlayer.localhost",
+        "mainFrame": true
+      },
+      "message": "{\"v\":2,\"id\":\"15\",\"method\":\"failWith\",\"args\":[\"TIMEOUT\"]}",
+      "reply": {
+        "v": 2,
+        "id": "15",
+        "ok": false,
+        "error": {
+          "code": "HANDLER_FAILED",
+          "message": "boom"
+        }
+      },
+      "calls": [["failWith", ["TIMEOUT"]]]
+    },
+    {
+      "name": "a lowercase code from a handler is HANDLER_FAILED",
+      "from": {
+        "origin": "https://inlayer.localhost",
+        "mainFrame": true
+      },
+      "message": "{\"v\":2,\"id\":\"16\",\"method\":\"failWith\",\"args\":[\"out_of_stock\"]}",
+      "reply": {
+        "v": 2,
+        "id": "16",
+        "ok": false,
+        "error": {
+          "code": "HANDLER_FAILED",
+          "message": "boom"
+        }
+      },
+      "calls": [["failWith", ["out_of_stock"]]]
     },
     {
       "name": "unknown method",

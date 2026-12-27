@@ -9,7 +9,10 @@ const protocolVersion = 2;
 typedef InlayerHandler = FutureOr<Object?> Function(List<Object?> args);
 
 /// What a call to the page fails with, or what the page got from a failed call. [code] is one of
-/// `UNKNOWN_METHOD`, `FORBIDDEN`, `HANDLER_FAILED`, `VERSION`, `TIMEOUT`, `UNAVAILABLE`.
+/// `UNKNOWN_METHOD`, `FORBIDDEN`, `HANDLER_FAILED`, `VERSION`, `TIMEOUT`, `UNAVAILABLE`, or the
+/// handler's own code. Throw one from a handler (`InlayerBridgeError('OUT_OF_STOCK', 'Sold out')`)
+/// to send an uppercase code that isn't one of those to the page; any other code becomes
+/// `HANDLER_FAILED`.
 class InlayerBridgeError implements Exception {
   const InlayerBridgeError(this.code, this.message);
 
@@ -19,6 +22,24 @@ class InlayerBridgeError implements Exception {
   @override
   String toString() => 'InlayerBridgeError($code): $message';
 }
+
+const _reserved = {
+  'UNKNOWN_METHOD',
+  'FORBIDDEN',
+  'HANDLER_FAILED',
+  'VERSION',
+  'TIMEOUT',
+  'UNAVAILABLE',
+};
+
+/// A handler's own error code passes through when it's uppercase and not reserved (`spec/RPC.md`).
+bool _isAppCode(String code) =>
+    RegExp(r'^[A-Z][A-Z0-9_]*$').hasMatch(code) && !_reserved.contains(code);
+
+/// What the view prints in debug builds when a page loaded and never called `inlayer()`.
+const noReadyMessage =
+    'inlayer: the page loaded 10 seconds ago and never called inlayer(), so calls to it wait. '
+    'Call inlayer() in code that every page loads, such as the root layout.';
 
 /// One call from the page, reported after it ran, for logs and metrics.
 class InlayerBridgeCall {
@@ -49,6 +70,8 @@ class InlayerRpc {
     this.onCall,
     this.onWebError,
     this.timeout = const Duration(seconds: 30),
+    this.timeouts = const {},
+    this.onNoReady,
   });
 
   /// The app origin. Messages from anywhere else are refused.
@@ -62,6 +85,14 @@ class InlayerRpc {
   void Function(InlayerWebError error)? onWebError;
   final Duration timeout;
 
+  /// Per-method timeouts that override [timeout]. [Duration.zero] means no timeout.
+  final Map<String, Duration> timeouts;
+
+  /// Called when a document sent no `ready` within 10 seconds of [pageStarted]. The view prints
+  /// [noReadyMessage] with it in debug builds.
+  final void Function()? onNoReady;
+
+  Timer? _noReady;
   bool _ready = false;
   bool _reported = false;
   final _queue = <(String?, String)>[];
@@ -76,6 +107,10 @@ class InlayerRpc {
   void pageStarted() {
     _ready = false;
     _reported = false;
+    _noReady?.cancel();
+    if (onNoReady case final hint?) {
+      _noReady = Timer(const Duration(seconds: 10), hint);
+    }
     final queued = {for (final (id, _) in _queue) id};
     final sent = _pending.keys.where((id) => !queued.contains(id)).toList();
     for (final id in sent) {
@@ -95,19 +130,22 @@ class InlayerRpc {
     );
     final id = '${++_nextId}';
     final completer = _pending[id] = Completer<Object?>();
-    final timer = Timer(timeout, () {
-      _queue.removeWhere((entry) => entry.$1 == id);
-      _pending
-          .remove(id)
-          ?.completeError(
-            InlayerBridgeError(
-              'TIMEOUT',
-              'The page didn\'t answer $method in time',
-            ),
-          );
-    });
+    final limit = timeouts[method] ?? timeout;
+    final timer = limit == Duration.zero
+        ? null
+        : Timer(limit, () {
+            _queue.removeWhere((entry) => entry.$1 == id);
+            _pending
+                .remove(id)
+                ?.completeError(
+                  InlayerBridgeError(
+                    'TIMEOUT',
+                    'The page didn\'t answer $method in time',
+                  ),
+                );
+          });
     _post(id, {'v': protocolVersion, 'id': id, 'method': method, 'args': args});
-    return completer.future.whenComplete(timer.cancel);
+    return completer.future.whenComplete(() => timer?.cancel());
   }
 
   /// Sends [method] to the page as a signal: no id, no answer, nothing to wait for.
@@ -154,6 +192,7 @@ class InlayerRpc {
     if (message['ready'] == true) {
       if (!allowed) return;
       _ready = true;
+      _noReady?.cancel();
       for (final (_, text) in _queue) {
         send(text);
       }
@@ -213,10 +252,14 @@ class InlayerRpc {
       final value = await handler(args);
       reply({'ok': true, 'value': ?value});
     } catch (error) {
-      fail(
-        'HANDLER_FAILED',
-        error is InlayerBridgeError ? error.message : '$error',
-      );
+      if (error is InlayerBridgeError) {
+        fail(
+          _isAppCode(error.code) ? error.code : 'HANDLER_FAILED',
+          error.message,
+        );
+      } else {
+        fail('HANDLER_FAILED', '$error');
+      }
     }
   }
 

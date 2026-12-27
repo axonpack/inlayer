@@ -1,9 +1,11 @@
 package dev.axonpack.inlayer
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
+import android.util.Log
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
@@ -15,6 +17,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.launch
 
@@ -35,8 +39,11 @@ public actual fun InlayerView(
     rules: List<RouteRule>,
     onNativeRoute: (path: String) -> Unit,
     media: MediaPolicy,
+    devServerUrl: String?,
 ) {
     val scope = rememberCoroutineScope()
+    val app = LocalContext.current
+    val debuggable = app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     val currentRules by rememberUpdatedState(rules)
     val currentOnNativeRoute by rememberUpdatedState(onNativeRoute)
     val currentMedia by rememberUpdatedState(media)
@@ -48,29 +55,53 @@ public actual fun InlayerView(
             asked?.invoke()
             asked = null
         }
-    // `<input type=file>`: one system picker at a time (InlayerWebChromeClient.onShowFileChooser in React Native).
+    // `<input type=file>`: one system picker at a time, with the camera when the input takes images or
+    // videos (InlayerWebViewModule in React Native).
+    val chooser = remember { InlayerFileChooser(app) }
     var picking by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     val pickLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            picking?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(it.resultCode, it.data))
+            picking?.onReceiveValue(chooser.result(it.resultCode, it.data))
             picking = null
         }
-    val origin = InlayerRequestInterceptor.ORIGIN
+    val origin = remember { pageOrigin(devServerUrl, debuggable, InlayerRequestInterceptor.ORIGIN) }
     // A dead renderer takes its WebView with it, so a crash swaps in a new one on the same path (D11).
     var generation by remember { mutableStateOf(0) }
     var openPath by remember { mutableStateOf(state.initialPath) }
+
+    if (debuggable) {
+        LaunchedEffect(Unit) {
+            val contract =
+                runCatching {
+                    app.assets
+                        .open(
+                            "${InlayerFiles.WEB_DIR}/$CONTRACT_PATH",
+                        ).bufferedReader()
+                        .use { it.readText() }
+                }
+            contract.getOrNull()?.let {
+                contractWarnings(it, bridge.handlerNames).forEach { line ->
+                    Log.w("inlayer", line)
+                }
+            }
+        }
+    }
 
     key(generation) {
         AndroidView(
             modifier = modifier,
             factory = { context ->
                 // Chrome DevTools can inspect it in debuggable builds, as in React Native (InlayerWebViewManager.kt).
-                if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                if (debuggable) {
                     WebView.setWebContentsDebuggingEnabled(true)
+                    bridge.onNoReady = { Log.w("inlayer", Bridge.NO_READY_MESSAGE) }
                 }
                 WebView(context).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    // Everything is served from the app origin, so the page never needs file:// or content:// URLs.
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
                     val interceptor = InlayerRequestInterceptor(InlayerFiles.assets(context.assets))
                     webViewClient =
                         object : WebViewClient() {
@@ -142,9 +173,21 @@ public actual fun InlayerView(
                             ): Boolean {
                                 if (picking != null) return false
                                 picking = callback
-                                return runCatching { pickLauncher.launch(params.createIntent()) }
-                                    .onFailure { picking = null }
-                                    .isSuccess
+                                val open = {
+                                    runCatching { pickLauncher.launch(chooser.intent(params)) }
+                                        .onFailure { picking = null }
+                                        .isSuccess
+                                }
+                                if (!chooser.needsCameraPermission(params)) return open()
+                                // CAMERA first when the app declares it, the same queue as media requests.
+                                val then = { if (!open()) callback.onReceiveValue(null) }
+                                if (asked != null) {
+                                    then()
+                                } else {
+                                    asked = then
+                                    askLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+                                }
+                                return true
                             }
                         }
                     lateinit var transport: InlayerBridge
@@ -155,9 +198,11 @@ public actual fun InlayerView(
                             }
                         }
                     bridge.origin = origin
+                    bridge.scope = scope
                     bridge.transport = transport::send
                     state.bridge = bridge
                     state.goBackHandler = { canGoBack().also { if (it) goBack() } }
+                    state.reloadHandler = ::reload
                     loadUrl(origin + openPath)
                 }
             },

@@ -10,10 +10,14 @@ export type PeerOptions = {
   /** Hands a message's text to the transport. */
   send: (text: string) => void;
   timeoutMs?: number;
+  /** Per-method timeouts in ms that override `timeoutMs`. `0` means no timeout. */
+  timeouts?: Record<string, number | undefined>;
   /** Host only: hold outgoing messages until the page sends `ready`. */
   waitForReady?: boolean;
   /** Host only: the app origin. Calls from another origin or a frame inside the page are refused. */
   origin?: string;
+  /** Host only: called when a document sent no `ready` within 10 seconds of loading (after `reset`). */
+  onNoReady?: () => void;
   /** Called with the other side's protocol version the first time it differs from ours, and again after `reset`. */
   onMismatch?: (version: number) => void;
 };
@@ -30,6 +34,7 @@ export function createPeer(options: PeerOptions) {
   let queue: string[] | null = options.waitForReady ? [] : null;
   let lastId = 0;
   let reported = false;
+  let noReady: ReturnType<typeof setTimeout> | undefined;
   const pending = new Map<
     string,
     { resolve: (value: unknown) => void; reject: (error: unknown) => void; sent: boolean }
@@ -46,10 +51,17 @@ export function createPeer(options: PeerOptions) {
   const call = (method: string, args: unknown[]) =>
     new Promise<unknown>((resolve, reject) => {
       const id = String(++lastId);
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        reject(new InlayerError("TIMEOUT", `${method} got no answer in ${timeoutMs} ms`));
-      }, timeoutMs);
+      const ms =
+        options.timeouts && Object.hasOwn(options.timeouts, method)
+          ? options.timeouts[method]!
+          : timeoutMs;
+      const timer =
+        ms > 0
+          ? setTimeout(() => {
+              pending.delete(id);
+              reject(new InlayerError("TIMEOUT", `${method} got no answer in ${ms} ms`));
+            }, ms)
+          : undefined;
       const settle = (fn: (value: unknown) => void) => (value: unknown) => {
         clearTimeout(timer);
         pending.delete(id);
@@ -89,7 +101,7 @@ export function createPeer(options: PeerOptions) {
     const reply = (result: Omit<Message, "v" | "id">) => {
       if (answers) send(JSON.stringify({ v: PROTOCOL, id, ...result }));
     };
-    const fail = (code: ErrorCode, text: string) =>
+    const fail = (code: string, text: string) =>
       reply({ ok: false, error: { code, message: text } });
 
     if (message.v !== PROTOCOL) return fail("VERSION", `Protocol ${message.v} isn't supported`);
@@ -102,7 +114,11 @@ export function createPeer(options: PeerOptions) {
       const value = await handlers[method]!(...args);
       reply(value === undefined ? { ok: true } : { ok: true, value });
     } catch (error) {
-      fail("HANDLER_FAILED", error instanceof Error ? error.message : String(error));
+      const code = (error as { code?: unknown } | null)?.code;
+      fail(
+        isAppCode(code) ? code : "HANDLER_FAILED",
+        error instanceof Error ? error.message : String(error),
+      );
     }
   }
 
@@ -117,6 +133,7 @@ export function createPeer(options: PeerOptions) {
   }
 
   function flush() {
+    clearTimeout(noReady);
     if (!queue) return;
     const held = queue;
     queue = null;
@@ -140,11 +157,34 @@ export function createPeer(options: PeerOptions) {
       if (!options.waitForReady) return;
       queue ??= [];
       reported = false;
+      if (options.onNoReady) {
+        clearTimeout(noReady);
+        noReady = setTimeout(options.onNoReady, NO_READY_MS);
+      }
       for (const call of pending.values())
         if (call.sent) call.reject(new InlayerError("TIMEOUT", "The page reloaded"));
     },
   };
 }
+
+const RESERVED = new Set<unknown>([
+  "UNKNOWN_METHOD",
+  "FORBIDDEN",
+  "HANDLER_FAILED",
+  "VERSION",
+  "TIMEOUT",
+  "UNAVAILABLE",
+] satisfies ErrorCode[]);
+
+/** A handler's own error code passes through when it's uppercase and not reserved (`spec/RPC.md`, "Errors"). */
+const isAppCode = (code: unknown): code is string =>
+  typeof code === "string" && /^[A-Z][A-Z0-9_]*$/.test(code) && !RESERVED.has(code);
+
+const NO_READY_MS = 10_000;
+
+/** What a host logs in debug builds when a page loaded and never called `inlayer()` (`spec/RPC.md`). */
+export const NO_READY_MESSAGE =
+  "inlayer: the page loaded 10 seconds ago and never called inlayer(), so calls to it wait. Call inlayer() in code that every page loads, such as the root layout.";
 
 /** What each side reports once when the other speaks another protocol version (`spec/RPC.md`, "Versions"). */
 export function mismatchMessage(other: "page" | "app", version: number) {

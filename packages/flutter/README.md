@@ -68,21 +68,28 @@ InlayerView(
 
 ### `InlayerView`
 
-| Parameter       | Type                                | What it does                                                                                                                                        |
-| --------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `path`          | `String`                            | Path to open, default `/`. A new value moves the running page there, as a deep link would.                                                          |
-| `handlers`      | `Map<String, InlayerHandler>`       | The methods the page can call. Each gets the arguments as a list and returns a JSON value, or a future of one.                                      |
-| `routes`        | `List<InlayerRoute>`                | Rules for full page loads, checked in order. See below.                                                                                             |
-| `controller`    | `InlayerController?`                | Calls the page, goes back, reloads.                                                                                                                 |
-| `onNativeRoute` | `void Function(String path)?`       | Called when a `native` rule stops a load.                                                                                                           |
-| `onBridgeCall`  | `void Function(InlayerBridgeCall)?` | Called after each call from the page, with `method`, `time` and the error code if it failed.                                                        |
-| `onWebError`    | `void Function(InlayerWebError)?`   | Called with errors and rejections the page didn't catch (`message`, `stack`), and once per page load when the page speaks another protocol version. |
-| `devServerUrl`  | `String?`                           | In debug builds, loads this dev server instead of the bundle. Release builds ignore it.                                                             |
-| `media`         | `InlayerMediaPolicy`                | Camera and microphone for the page: `deny`, `prompt` (default) or `grant`. See below.                                                               |
+| Parameter       | Type                                | What it does                                                                                                                                          |
+| --------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`          | `String`                            | Path to open, default `/`. A new value moves the running page there, as a deep link would.                                                            |
+| `handlers`      | `Map<String, InlayerHandler>`       | The methods the page can call. Each gets the arguments as a list and returns a JSON value, or a future of one.                                        |
+| `routes`        | `List<InlayerRoute>`                | Rules for full page loads, checked in order. See below.                                                                                               |
+| `controller`    | `InlayerController?`                | Calls the page, goes back, reloads.                                                                                                                   |
+| `onNativeRoute` | `void Function(String path)?`       | Called when a `native` rule stops a load.                                                                                                             |
+| `onBridgeCall`  | `void Function(InlayerBridgeCall)?` | Called after each call from the page, with `method`, `time` and the error code if it failed.                                                          |
+| `onWebError`    | `void Function(InlayerWebError)?`   | Called with errors and rejections the page didn't catch (`message`, `stack`), and once per page load when the page speaks another protocol version.   |
+| `devServerUrl`  | `String?`                           | In debug builds, loads this dev server instead of the bundle. Release builds ignore it.                                                               |
+| `media`         | `InlayerMediaPolicy`                | Camera and microphone for the page: `deny`, `prompt` (default) or `grant`. See below.                                                                 |
+| `timeouts`      | `Map<String, Duration>`             | Per-method timeouts for the controller's calls to the page, such as `{'confirmPayment': Duration.zero}`. `Duration.zero` means no timeout. Read once. |
 
 Handlers use plain names. The page can call any of them without waiting by adding `$` (`$track`
-runs the `track` handler), and then the return value and any error are dropped. To fail a call with your own message, throw `InlayerBridgeError('HANDLER_FAILED', 'message')`.
-Anything else a handler throws reaches the page as `HANDLER_FAILED` with the error's `toString()`.
+runs the `track` handler), and then the return value and any error are dropped. To fail a call with your own code, throw `InlayerBridgeError('OUT_OF_STOCK', 'Sold out')`: an
+uppercase code that isn't one of the protocol's (`UNKNOWN_METHOD`, `FORBIDDEN`, `HANDLER_FAILED`,
+`VERSION`, `TIMEOUT`, `UNAVAILABLE`) reaches the page as it is, and any other code becomes
+`HANDLER_FAILED` with your message. Anything else a handler throws reaches the page as
+`HANDLER_FAILED` with the error's `toString()`.
+
+In debug builds, when a page loads and doesn't call `inlayer()` within 10 seconds, the view prints a
+line that starts with `inlayer: the page loaded 10 seconds ago and never called inlayer()`.
 
 In debug builds, when the export has `_inlayer/contract.json`, the view prints a line for each
 method the contract lists that `handlers` lacks, and for each handler the contract doesn't list.
@@ -93,13 +100,14 @@ method the contract lists that `handlers` lacks, and for each handler the contra
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `call(method, [args])` | Calls a `web` method of the page and completes with its result. Calls wait until the page has loaded its bridge. |
 | `send(method, [args])` | Sends a `web` method to the page as a signal, without waiting. Its result and errors are dropped.                |
+| `navigate(path)`       | Moves the page to `path` with the web app's own router, once the page is ready.                                  |
 | `goBack()`             | Goes back in the web app's history.                                                                              |
 | `reload()`             | Reloads the page.                                                                                                |
 
 Pass plain names to both: `send('showBanner', ['Saved'])` reaches the page's `showBanner` handler.
 Calls fail with an `InlayerBridgeError` whose `code`
-is `UNKNOWN_METHOD`, `HANDLER_FAILED`, `VERSION` or `TIMEOUT` (no answer in 30 seconds), or
-`UNAVAILABLE` when no `InlayerView` uses the controller. When the page reloads, a call it already got
+is `UNKNOWN_METHOD`, `HANDLER_FAILED`, `VERSION` or `TIMEOUT` (no answer in 30 seconds, or in the method's `timeouts` entry),
+`UNAVAILABLE` when no `InlayerView` uses the controller, or the page handler's own uppercase code. When the page reloads, a call it already got
 fails at once with `TIMEOUT` and the message `The page reloaded`, and a call still waiting for the
 page goes to the new one. When the page was built with another protocol version, `onWebError` gets
 `Protocol mismatch: the page speaks 1 and the app speaks 2. …` once per page load. Upgrade the page's
@@ -153,8 +161,13 @@ Android's web view skips history entries that were added without a user gesture.
 
 What the web view does on its own, the same as in the React Native host:
 
-- On Android, `<input type=file>` opens the system file picker. Taking a photo from the input isn't
-  supported yet.
+- On Android, `<input type=file>` opens the system file picker, with the camera offered next to it
+  when the input takes images or videos (`accept` empty, `image/*`, `video/*` or a matching
+  extension). With the `capture` attribute the camera opens straight away. When the app declares
+  `android.permission.CAMERA` and doesn't hold it yet, the input asks for it first, and if the user
+  refuses, only the picker shows. The library declares a `FileProvider` with the authority
+  `${applicationId}.inlayer.files` for the camera's output, so it doesn't clash with the app's own
+  providers.
 - When the web view's renderer stops (it crashed, or the system killed it for memory), the view
   reloads the page on the same URL and `onWebError` gets `The web view's renderer stopped; reloaded
   <url>`. Calls the old page had already received fail with `TIMEOUT`.
@@ -162,6 +175,9 @@ What the web view does on its own, the same as in the React Native host:
   own.
 - In debug builds the page can be inspected: Safari's Web Inspector on iOS 16.4+, and Chrome
   DevTools (`chrome://inspect`) on Android. Release builds can't be inspected.
+- On Android the page can't load `file://` or `content://` URLs (`allowFileAccess` and
+  `allowContentAccess` are off). Every file it needs comes from the app origin, and files picked
+  from a file input still reach it.
 - `window.open()` and links with `target="_blank"` don't open a second web view. The URL goes
   through the routing rules like any navigation: a page of the app opens in place, and other origins
   open in the system browser.
