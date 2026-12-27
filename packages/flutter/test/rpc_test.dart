@@ -19,8 +19,9 @@ void main() {
         final rpc = InlayerRpc(
           origin: fixture['origin'] as String,
           onWebError: (e) {
-            if (e.message.startsWith('Protocol mismatch'))
+            if (e.message.startsWith('Protocol mismatch')) {
               reports.add(e.message);
+            }
           },
           send: (text) => sent.add(jsonDecode(text)),
           handlers: {

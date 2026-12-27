@@ -1,0 +1,41 @@
+# React Native only (bridge-and-routing.yaml runs it): the example opens `inlayerexample://<path>`.
+appId: ${APP_ID}
+---
+# Cold start from a deep link into a dynamic App Router route.
+- stopApp
+- openLink: inlayerexample://items/42
+- runFlow:
+    when:
+      platform: iOS
+    file: confirm-open.yaml
+- assertVisible: "/items/42"
+
+# A deep link while running moves the page in place.
+- openLink: inlayerexample://docs/getting/started
+- runFlow:
+    when:
+      platform: iOS
+    file: confirm-open.yaml
+- assertVisible: '.*"slug":\["getting","started"\].*'
+
+# The optional catch-all, empty and filled.
+- openLink: inlayerexample://shop
+- runFlow:
+    when:
+      platform: iOS
+    file: confirm-open.yaml
+- assertVisible: "{}"
+- openLink: inlayerexample://shop/x/y
+- runFlow:
+    when:
+      platform: iOS
+    file: confirm-open.yaml
+- assertVisible: '.*"opt":\["x","y"\].*'
+
+# A missing page gets the 404 page.
+- openLink: inlayerexample://nope
+- runFlow:
+    when:
+      platform: iOS
+    file: confirm-open.yaml
+- assertVisible: "This page could not be found."

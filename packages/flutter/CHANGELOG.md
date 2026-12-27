@@ -1,3 +1,15 @@
+## Unreleased
+
+- Android: `<input type=file>` opens the system file picker.
+- A renderer crash no longer takes the app down on Android or leaves a blank page on iOS: the view
+  reloads the page and `onWebError` reports it.
+- iOS: `alert()`, `confirm()` and `prompt()` show native alerts instead of doing nothing.
+- Debug builds make the page inspectable: Safari's Web Inspector (iOS 16.4+) and Chrome DevTools.
+- iOS: the web view gets taps at once instead of after Flutter's gesture arena, so quick taps no
+  longer get lost.
+- iOS: `window.open()` goes through the routing rules, like `target="_blank"` links already did,
+  instead of doing nothing.
+
 ## 0.4.1
 
 - pub.dev links to the docs at https://axonpack.dev/docs/inlayer/ (`homepage` and `documentation`).

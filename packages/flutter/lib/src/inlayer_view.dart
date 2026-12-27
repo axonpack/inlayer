@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -176,6 +177,8 @@ class _InlayerViewState extends State<InlayerView> {
         );
       case 'pageStarted':
         _rpc.pageStarted();
+      case 'webError':
+        widget.onWebError?.call(InlayerWebError(call.arguments as String));
       case 'canGoBack':
         if (mounted) setState(() => _canGoBack = call.arguments as bool);
       case 'decide':
@@ -192,12 +195,22 @@ class _InlayerViewState extends State<InlayerView> {
 
   @override
   Widget build(BuildContext context) {
-    final params = {'origin': _origin, 'media': widget.media.name};
+    // `debug` makes the web view inspectable (Safari, Chrome DevTools) in debug builds only.
+    final params = {
+      'origin': _origin,
+      'media': widget.media.name,
+      'debug': kDebugMode,
+    };
     const codec = StandardMessageCodec();
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       // The iOS swipe-back gesture walks the web history natively.
       return UiKitView(
         viewType: 'inlayer/view',
+        // The web view takes every touch at once. Without it, Flutter holds touches back while its
+        // gesture arena decides, and quick taps can get lost.
+        gestureRecognizers: {
+          Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+        },
         creationParams: params,
         creationParamsCodec: codec,
         onPlatformViewCreated: _created,

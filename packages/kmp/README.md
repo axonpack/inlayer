@@ -133,6 +133,22 @@ bridge.send("showBanner", "Saved") // doesn't wait
 - The page's uncaught errors and promise rejections reach `bridge.onWebError`. So does `Protocol mismatch: the page speaks 1 and the app speaks 2. …`, once per page load, when the page was built with another protocol version. Upgrade the page's `@inlayer/web` together with this package.
 - Use the bridge from the main thread.
 
+## Web view behaviour
+
+What the web view does on its own, the same as in the React Native host:
+
+- On Android, `<input type=file>` opens the system file picker. Taking a photo from the input isn't supported yet.
+- When the web view's renderer stops (it crashed, or the system killed it for memory), the view reloads the page on the same URL and `bridge.onWebError` gets `The web view's renderer stopped; reloaded <url>`. Calls the old page had already received fail with `TIMEOUT`.
+- On iOS, `alert()`, `confirm()` and `prompt()` show native alerts. Android's web view shows its own.
+- In debug builds the page can be inspected: Safari's Web Inspector on iOS 16.4+ (a debug binary), and Chrome DevTools (`chrome://inspect`) on Android (a debuggable app). Release builds can't be inspected.
+- `window.open()` and links with `target="_blank"` don't open a second web view. The URL goes through the route rules like any navigation: a page of the app opens in place, and other origins open in the system browser.
+
+## Storage
+
+`localStorage` and `IndexedDB` stay across launches and app updates, since the origin never changes.
+Cookies don't work on iOS, and secrets belong in the Keychain or Keystore behind a bridge method.
+The repo's README has the details ([Storage](../../README.md#storage)).
+
 ## Reference
 
 ### `InlayerView`
@@ -214,9 +230,10 @@ bun install && cd example/web && bun run build && cd -   # writes example/web/ou
 cd packages/kmp
 ./gradlew -p example :androidApp:installDebug            # Android
 open example/iosApp/iosApp.xcodeproj                     # iOS, then run in Xcode
-maestro test example/e2e/bridge-and-routing.yaml         # the end-to-end flow, on either
-maestro test example/e2e/media-android.yaml              # the media policy, Android only
-maestro test example/e2e/media-ios.yaml                  # the media policy, iOS only
+cd ../..                                                 # the shared flows, from the repo root:
+maestro test -e APP_ID=dev.axonpack.inlayer.example -e HOST=kmp example/e2e/bridge-and-routing.yaml
+maestro test -e APP_ID=dev.axonpack.inlayer.example example/e2e/media-android.yaml   # Android only
+maestro test -e APP_ID=dev.axonpack.inlayer.example example/e2e/media-ios.yaml       # iOS only
 ```
 
 ## Development

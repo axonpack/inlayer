@@ -1,0 +1,23 @@
+# window.open and a target=_blank link go through the route rules and open in place, and confirm()
+# shows a native dialog, in every host. A flow of its own: on iOS, Next's links stopped working in
+# the main flow after a page came back from WebKit's back-forward cache, and after a confirm().
+#   maestro test -e APP_ID=<app id> example/e2e/dialogs-and-windows.yaml
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Running on: .+"
+    timeout: 30000
+- tapOn: "Open item 7"
+- assertVisible: "/items/7"
+- tapOn: "Back"
+- assertVisible: "Home"
+- tapOn: "Item 8 in a new window"
+- assertVisible: "/items/8"
+- tapOn: "Back"
+- assertVisible: "Home"
+- tapOn: "Confirm"
+- assertVisible: ".*Continue\\?.*"
+- tapOn: "(?i)ok"
+- assertVisible: "Confirmed: yes"

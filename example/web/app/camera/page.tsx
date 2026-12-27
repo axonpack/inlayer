@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-/** Asks for the camera, so each host can check its media policy (spec/ROUTES.md). */
+/** Asks for the camera, so each host can check its media policy, and offers a file input. */
 export default function CameraPage() {
   const [state, setState] = useState("off");
 
@@ -21,7 +21,8 @@ export default function CameraPage() {
       <button id="camera" onClick={start}>
         Start camera
       </button>
-      <p id="camera-state">Camera: {state}</p>
+      <p id="camera-state">{`Camera: ${state}`}</p>
+      <input id="file" type="file" accept="image/*" aria-label="Choose file" />
     </main>
   );
 }

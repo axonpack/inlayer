@@ -1,0 +1,79 @@
+name: E2E
+
+# The shared Maestro flows (example/e2e) against every host's example app, on an Android emulator
+# and an iOS simulator. Too slow for every pull request, so it runs nightly and by hand.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: ${{ matrix.host }} on Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [rn, flutter, kmp]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/e2e-setup
+        with:
+          flutter: ${{ matrix.host == 'flutter' }}
+      - name: Build the example
+        run: |
+          app=$(scripts/e2e.sh build ${{ matrix.host }} android)
+          echo "APP=$app" >> "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the flows on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: scripts/e2e.sh test ${{ matrix.host }} android "$APP"
+      - name: Keep Maestro's screenshots and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-${{ matrix.host }}-android
+          path: ~/.maestro/tests
+
+  # One macOS runner for all three hosts: hosted macOS runners are scarce, and three parallel jobs
+  # often weren't picked up at all.
+  ios:
+    name: iOS
+    # The React Native example (Expo 58) needs a newer Xcode than macos-15 has.
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/e2e-setup
+        with:
+          flutter: true
+      - name: Boot a simulator
+        run: |
+          udid=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+      - name: Build each example and run the flows
+        run: |
+          failed=""
+          for host in flutter kmp rn; do
+            echo "::group::$host"
+            if app=$(scripts/e2e.sh build $host ios) && scripts/e2e.sh test $host ios "$app"; then :; else failed="$failed $host"; fi
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "::error::Failed on iOS:$failed"; exit 1; }
+      - name: Keep Maestro's screenshots and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-ios
+          path: ~/.maestro/tests

@@ -48,6 +48,8 @@ final class InlayerPlatformView: NSObject, FlutterPlatformView, WKNavigationDele
     InlayerSchemeHandler(files: files).install(on: configuration)
     webView = WKWebView(frame: frame, configuration: configuration)
     webView.allowsBackForwardNavigationGestures = true
+    // Safari's Web Inspector can attach in debug builds, as in React Native (InlayerWebViewImpl.m).
+    if #available(iOS 16.4, *) { webView.isInspectable = args["debug"] as? Bool ?? false }
     channel = FlutterMethodChannel(name: "inlayer/view_\(id)", binaryMessenger: messenger)
     media = mediaPolicy(args["media"])
     super.init()
@@ -103,6 +105,71 @@ final class InlayerPlatformView: NSObject, FlutterPlatformView, WKNavigationDele
       default: decisionHandler(.cancel)
       }
     }
+  }
+
+  /// `window.open` (React Native's `createWebViewWithConfiguration` in `InlayerWebViewImpl.m`): no second
+  /// web view opens. The URL goes through the route rules like a navigation, and `web` opens it in place.
+  func webView(
+    _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction,
+    windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    guard let url = action.request.url else { return nil }
+    channel.invokeMethod("decide", arguments: url.absoluteString) { [weak webView] target in
+      switch target as? String {
+      case "web": webView?.load(action.request)
+      case "external": UIApplication.shared.open(url)
+      default: break
+      }
+    }
+    return nil
+  }
+
+  /// Like `webViewWebContentProcessDidTerminate` in React Native's `InlayerWebViewImpl.m`, plus the reload (D11).
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    let url = webView.url?.absoluteString ?? ""
+    webView.reload()
+    channel.invokeMethod("webError", arguments: "The web view's renderer stopped; reloaded \(url)")
+  }
+
+  // alert, confirm and prompt as native alerts, like the panels in React Native's InlayerWebViewImpl.m.
+  func webView(
+    _ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping () -> Void
+  ) {
+    let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
+    present(alert, from: webView, otherwise: completionHandler)
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(false) })
+    alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
+    present(alert, from: webView) { completionHandler(false) }
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+    initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void
+  ) {
+    let alert = UIAlertController(title: nil, message: prompt, preferredStyle: .alert)
+    alert.addTextField { $0.text = defaultText }
+    alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(nil) })
+    alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak alert] _ in
+      completionHandler(alert?.textFields?.first?.text)
+    })
+    present(alert, from: webView) { completionHandler(nil) }
+  }
+
+  /// Shows `alert` over whatever the app shows; with nothing to show it on, answers with `otherwise`.
+  private func present(_ alert: UIAlertController, from webView: WKWebView, otherwise: () -> Void) {
+    var top = webView.window?.rootViewController
+    while let presented = top?.presentedViewController { top = presented }
+    guard let top else { return otherwise() }
+    top.present(alert, animated: true)
   }
 
   func webView(

@@ -216,6 +216,8 @@ from `@inlayer/web`.
 - A `native` rule only sees full page loads, so use it for paths the web app doesn't have: a Next
   `Link` to a missing page falls back to a full load, which the rule catches. Frames inside the page
   are never redirected.
+- `window.open()` and links with `target="_blank"` don't open a second web view. The URL goes
+  through these rules like any navigation, so a page of the app opens in place.
 
 ### Errors
 
@@ -239,6 +241,12 @@ The page's requests to your API carry the app origin: `inlayer://localhost` on i
 `https://inlayer.localhost` on Android. Allow both, as exact strings, in the API's CORS rules. A rule
 that only allows hosts named `localhost` covers the iOS origin and not the Android one. See "CORS:
 origins your API must allow" in `spec/ROUTES.md`.
+
+## Storage
+
+`localStorage` and `IndexedDB` stay across launches and app updates, since the origin never changes.
+Cookies don't work on iOS, and secrets belong in the Keychain or Keystore behind a bridge method.
+The repo's README has the details ([Storage](../../README.md#storage)).
 
 ## Security
 
@@ -265,10 +273,10 @@ xcrun simctl openurl <udid> inlayerexample://items/42
 
 ## Tests
 
-| Command                                                                         | What it checks                                                                                                                                  |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run test` (in this folder)                                                 | The bridge's app side, routing rules and the web copy step                                                                                      |
-| `maestro test e2e/routing-and-bridge.yaml` (in `example`, with a Release build) | Deep links into each kind of route, client navigation, reload, back, the 404 page, calls each way, `$` methods each way and a native route rule |
+| Command                                                                                                                                | What it checks                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run test` (in this folder)                                                                                                        | The bridge's app side, routing rules and the web copy step                                                                                                              |
+| `maestro test -e APP_ID=dev.axonpack.inlayer.example -e HOST=rn example/e2e/bridge-and-routing.yaml` (repo root, with a Release build) | Calls each way, `$` methods each way, client navigation, reload, back, a native route rule, and (`deep-links.yaml`) deep links into each kind of route and the 404 page |
 
 The route resolver and the RPC protocol are tested in `native/` and `@inlayer/web` against the
 shared fixtures in `spec/fixtures`.

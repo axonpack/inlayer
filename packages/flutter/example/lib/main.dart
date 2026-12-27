@@ -60,10 +60,11 @@ class _ExampleScreenState extends State<ExampleScreen> {
                     setState(() => _status = 'Cart: $count');
                   }),
                   _Button('Banner', () {
-                    _controller.send('showBanner', ['Hello from Dart']);
+                    _controller.send('showBanner', ['Hello from the app']);
                     setState(() => _status = 'Banner sent');
                   }),
                   // A new path moves the running page, as a deep link would.
+                  _Button('Open shop', () => setState(() => _path = '/shop')),
                   _Button(
                     'Link',
                     () => setState(() => _path = '/docs/deep/link'),

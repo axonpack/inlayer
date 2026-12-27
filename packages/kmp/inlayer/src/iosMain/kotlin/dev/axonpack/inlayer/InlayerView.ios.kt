@@ -11,12 +11,15 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
 import kotlinx.coroutines.launch
 import platform.CoreGraphics.CGRectZero
+import platform.Foundation.NSSelectorFromString
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLRequest
 import platform.WebKit.WKWebView
 import platform.WebKit.WKWebViewConfiguration
+import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.Platform
 
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
 @Composable
 public actual fun InlayerView(
     state: InlayerState,
@@ -28,11 +31,11 @@ public actual fun InlayerView(
 ) {
     val scope = rememberCoroutineScope()
     // WebKit only takes a scheme handler before the web view exists, and keeps its delegates weakly.
-    val delegate = remember { NavigationDelegate(rules, onNativeRoute) }
+    val delegate = remember { NavigationDelegate(rules, onNativeRoute, bridge) }
     delegate.rules = rules
     delegate.onNativeRoute = onNativeRoute
-    val mediaDelegate = remember { MediaDelegate(media) }
-    mediaDelegate.policy = media
+    val uiDelegate = remember { UiDelegate(media, delegate) }
+    uiDelegate.policy = media
     val webView =
         remember {
             lateinit var webView: WKWebView
@@ -48,8 +51,12 @@ public actual fun InlayerView(
                 }
             webView = WKWebView(CGRectZero.readValue(), configuration)
             webView.navigationDelegate = delegate
-            webView.UIDelegate = mediaDelegate
+            webView.UIDelegate = uiDelegate
             webView.allowsBackForwardNavigationGestures = true
+            // Safari's Web Inspector can attach in debug builds (iOS 16.4+), as in React Native (InlayerWebViewImpl.m).
+            if (Platform.isDebugBinary && webView.respondsToSelector(NSSelectorFromString("setInspectable:"))) {
+                webView.inspectable = true
+            }
             bridge.origin = IOS_ORIGIN
             bridge.transport = { transport.send(webView, it) }
             state.bridge = bridge

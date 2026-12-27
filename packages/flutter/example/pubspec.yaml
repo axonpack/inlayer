@@ -21,7 +21,7 @@ flutter:
     # inlayer-www: written by `dart run inlayer:bundle`, do not edit
     - inlayer-www/
     - inlayer-www/_inlayer/
-    - inlayer-www/_next/static/IIQMr7-td8d-VOS8TUhKt/
+    - inlayer-www/_next/static/DNEBZDRbHF-F2sAk3nFMQ/
     - inlayer-www/_next/static/chunks/
     - inlayer-www/_not-found/
     - inlayer-www/camera/

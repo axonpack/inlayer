@@ -4,7 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.View
+import android.widget.FrameLayout
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -25,9 +28,14 @@ import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
 
 /** Registers the `inlayer/view` platform view, which serves the app's `inlayer-www` Flutter assets. */
-class InlayerPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermissionsResultListener {
+class InlayerPlugin :
+  FlutterPlugin,
+  ActivityAware,
+  PluginRegistry.RequestPermissionsResultListener,
+  PluginRegistry.ActivityResultListener {
   private var activity: ActivityPluginBinding? = null
   private val waiting = mutableMapOf<Int, () -> Unit>()
+  private val picking = mutableMapOf<Int, (Int, Intent?) -> Unit>()
   private var nextCode = 0x1a70
 
   /** Asks for runtime permissions through the app's activity, then calls [done] whatever the answer. */
@@ -36,6 +44,22 @@ class InlayerPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermis
     val code = nextCode++
     waiting[code] = done
     activity.activity.requestPermissions(permissions, code)
+  }
+
+  /** Starts [intent] for a result through the app's activity. Returns false when it can't start. */
+  private fun pick(intent: Intent, done: (resultCode: Int, data: Intent?) -> Unit): Boolean {
+    val activity = activity ?: return false
+    val code = nextCode++
+    picking[code] = done
+    return runCatching { activity.activity.startActivityForResult(intent, code) }
+      .onFailure { picking.remove(code) }
+      .isSuccess
+  }
+
+  override fun onActivityResult(code: Int, resultCode: Int, data: Intent?): Boolean {
+    val done = picking.remove(code) ?: return false
+    done(resultCode, data)
+    return true
   }
 
   override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray): Boolean {
@@ -47,10 +71,12 @@ class InlayerPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermis
   override fun onAttachedToActivity(binding: ActivityPluginBinding) {
     activity = binding
     binding.addRequestPermissionsResultListener(this)
+    binding.addActivityResultListener(this)
   }
 
   override fun onDetachedFromActivity() {
     activity?.removeRequestPermissionsResultListener(this)
+    activity?.removeActivityResultListener(this)
     activity = null
   }
 
@@ -71,7 +97,7 @@ class InlayerPlugin : FlutterPlugin, ActivityAware, PluginRegistry.RequestPermis
       "inlayer/view",
       object : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
         override fun create(context: Context, id: Int, args: Any?): PlatformView =
-          InlayerPlatformView(context, id, args as? Map<*, *> ?: emptyMap<String, Any>(), messenger, files, ::ask)
+          InlayerPlatformView(context, id, args as? Map<*, *> ?: emptyMap<String, Any>(), messenger, files, ::ask, ::pick)
       },
     )
   }
@@ -90,19 +116,45 @@ private class InlayerPlatformView(
   messenger: BinaryMessenger,
   files: InlayerFiles,
   ask: (permissions: Array<String>, done: () -> Unit) -> Unit,
+  pick: (intent: Intent, done: (resultCode: Int, data: Intent?) -> Unit) -> Boolean,
 ) : PlatformView {
-  private val webView = WebView(context)
+  // A dead renderer takes its WebView with it, so the container swaps in a new one (D11).
+  private val container = FrameLayout(context)
   private val channel = MethodChannel(messenger, "inlayer/view_$id")
   private val interceptor = InlayerRequestInterceptor(files)
-  private val bridge: InlayerBridge
+  private val origin = args["origin"] as? String ?: InlayerRequestInterceptor.ORIGIN
   private var media = mediaPolicy(args["media"])
+  private lateinit var webView: WebView
+  private lateinit var bridge: InlayerBridge
 
   init {
+    // Chrome DevTools can inspect it in debug builds, as in React Native (InlayerWebViewManager.kt).
+    if (args["debug"] == true) WebView.setWebContentsDebuggingEnabled(true)
+    webView = makeWebView(context, ask, pick)
+    channel.setMethodCallHandler { call, result ->
+      when (call.method) {
+        "send" -> bridge.send(call.arguments as String)
+        "goBack" -> webView.goBack()
+        "reload" -> webView.reload()
+        "load" -> webView.loadUrl(call.arguments as String)
+        "media" -> media = mediaPolicy(call.arguments)
+        else -> return@setMethodCallHandler result.notImplemented()
+      }
+      result.success(null)
+    }
+  }
+
+  private fun makeWebView(
+    context: Context,
+    ask: (permissions: Array<String>, done: () -> Unit) -> Unit,
+    pick: (intent: Intent, done: (resultCode: Int, data: Intent?) -> Unit) -> Boolean,
+  ): WebView {
+    val webView = WebView(context)
+    container.addView(webView)
     webView.settings.javaScriptEnabled = true
     webView.settings.domStorageEnabled = true
     // Everything is served from the app's origin; the page never needs file:// (on before API 30).
     webView.settings.allowFileAccess = false
-    val origin = args["origin"] as? String ?: InlayerRequestInterceptor.ORIGIN
     bridge = InlayerBridge(webView, origin, onLoad = { channel.invokeMethod("pageStarted", null) }) { text, sender ->
       channel.invokeMethod("message", mapOf("text" to text, "origin" to sender.origin, "mainFrame" to sender.isMainFrame))
     }
@@ -132,6 +184,17 @@ private class InlayerPlatformView(
         return true
       }
 
+      // Like InlayerWebViewClient.onRenderProcessGone in React Native: keep the app alive, then reload.
+      override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        val url = view.url
+        bridge.detach()
+        container.removeView(view)
+        view.destroy()
+        this@InlayerPlatformView.webView = makeWebView(context, ask, pick).also { new -> url?.let(new::loadUrl) }
+        channel.invokeMethod("webError", "The web view's renderer stopped; reloaded $url")
+        return true
+      }
+
       override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
         channel.invokeMethod("canGoBack", view.canGoBack())
       }
@@ -139,24 +202,18 @@ private class InlayerPlatformView(
     webView.webChromeClient = object : WebChromeClient() {
       override fun onPermissionRequest(request: PermissionRequest) =
         InlayerMedia.onPermissionRequest(request, media, context, ask)
+
+      // `<input type=file>`: the system picker (InlayerWebChromeClient.onShowFileChooser in React Native).
+      override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams) =
+        pick(params.createIntent()) { code, data -> callback.onReceiveValue(FileChooserParams.parseResult(code, data)) }
     }
-    channel.setMethodCallHandler { call, result ->
-      when (call.method) {
-        "send" -> bridge.send(call.arguments as String)
-        "goBack" -> webView.goBack()
-        "reload" -> webView.reload()
-        "load" -> webView.loadUrl(call.arguments as String)
-        "media" -> media = mediaPolicy(call.arguments)
-        else -> return@setMethodCallHandler result.notImplemented()
-      }
-      result.success(null)
-    }
+    return webView
   }
 
   private fun mediaPolicy(name: Any?) =
     InlayerMediaPolicy.entries.find { it.name.equals(name as? String, ignoreCase = true) } ?: InlayerMediaPolicy.PROMPT
 
-  override fun getView(): View = webView
+  override fun getView(): View = container
 
   override fun dispose() {
     bridge.detach()

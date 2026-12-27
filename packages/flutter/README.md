@@ -149,6 +149,29 @@ needs a route above the view, which `MaterialApp`, `CupertinoApp` and `WidgetsAp
 Android's web view skips history entries that were added without a user gesture. So after a new
 `path` moves the page, `goBack()` on Android goes one entry further back than on iOS.
 
+## Web view behaviour
+
+What the web view does on its own, the same as in the React Native host:
+
+- On Android, `<input type=file>` opens the system file picker. Taking a photo from the input isn't
+  supported yet.
+- When the web view's renderer stops (it crashed, or the system killed it for memory), the view
+  reloads the page on the same URL and `onWebError` gets `The web view's renderer stopped; reloaded
+  <url>`. Calls the old page had already received fail with `TIMEOUT`.
+- On iOS, `alert()`, `confirm()` and `prompt()` show native alerts. Android's web view shows its
+  own.
+- In debug builds the page can be inspected: Safari's Web Inspector on iOS 16.4+, and Chrome
+  DevTools (`chrome://inspect`) on Android. Release builds can't be inspected.
+- `window.open()` and links with `target="_blank"` don't open a second web view. The URL goes
+  through the routing rules like any navigation: a page of the app opens in place, and other origins
+  open in the system browser.
+
+## Storage
+
+`localStorage` and `IndexedDB` stay across launches and app updates, since the origin never changes.
+Cookies don't work on iOS, and secrets belong in the Keychain or Keystore behind a bridge method.
+The repo's README has the details ([Storage](../../README.md#storage)).
+
 ## Security
 
 - Only pages from the app's origin, in the main frame, can call `handlers`. Anything else gets
@@ -160,17 +183,17 @@ Android's web view skips history entries that were added without a user gesture.
 ## Example
 
 `example/` shows the shared site in `example/web` of the repo and implements the native side of its
-bridge. Its README has the steps, and `example/e2e/bridge-and-routing.yaml` is the Maestro flow that
-checks it on an iOS simulator and an Android emulator.
+bridge. Its README has the steps. The Maestro flows in `example/e2e` at the repo root check it on an
+iOS simulator and an Android emulator; every host's example runs the same flows.
 
 ## Tests
 
-| Command                                            | What it checks                                                                                                      |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `flutter test`                                     | The bridge protocol against `spec/fixtures/rpc.json`, routing rules, the contract check and the bundle step         |
-| `maestro test example/e2e/media-android.yaml`      | Android only: `prompt` with the user allowing, `deny` while the app holds `CAMERA`, and `grant` with and without it |
-| `maestro test example/e2e/media-ios.yaml`          | iOS only: `prompt`, `deny` while the app holds the camera permission, and `grant` with and without it               |
-| `maestro test example/e2e/bridge-and-routing.yaml` | Calls both ways, `$` signals, each kind of route, reloads, back, a new `path` and a native rule, in the example app |
+| Command                                                                                                                      | What it checks                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `flutter test`                                                                                                               | The bridge protocol against `spec/fixtures/rpc.json`, routing rules, the contract check and the bundle step         |
+| `maestro test -e APP_ID=dev.axonpack.inlayer.flutterexample -e HOST=flutter example/e2e/bridge-and-routing.yaml` (repo root) | Calls both ways, `$` signals, each kind of route, reloads, back, a new `path` and a native rule, in the example app |
+| `maestro test -e APP_ID=dev.axonpack.inlayer.flutterexample example/e2e/media-android.yaml`                                  | Android only: `prompt` with the user allowing, `deny` while the app holds `CAMERA`, and `grant` with and without it |
+| `maestro test -e APP_ID=dev.axonpack.inlayer.flutterexample example/e2e/media-ios.yaml`                                      | iOS only: `prompt`, `deny` while the app holds the camera permission, and `grant` with and without it               |
 
 The route resolver and the transport live in the shared native core (`native/` in the repo) and are
 tested there.
