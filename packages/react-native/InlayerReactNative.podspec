@@ -11,7 +11,7 @@ Pod::Spec.new do |s|
   s.homepage       = package['homepage']
   s.platforms      = { :ios => '15.1' }
   s.swift_version  = '5.9'
-  s.source         = { git: 'https://github.com/axonpack/inlayer.git', tag: "v#{s.version}" }
+  s.source         = { git: 'https://github.com/axonpack/inlayer.git', tag: "@inlayer/react-native@#{s.version}" }
 
   # ios/core is the shared native/ios code, copied in by scripts/copy-native-core.sh.
   s.source_files = 'ios/**/*.{h,m,mm,swift}'
