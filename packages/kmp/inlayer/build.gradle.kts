@@ -39,7 +39,8 @@ val specFixtures by tasks.registering {
 }
 
 kotlin {
-    // No explicitApi(): the native/android sources compiled in here don't mark their visibility.
+    // The native/android sources compiled in here are all internal, so only this module's API is public.
+    explicitApi()
     compilerOptions { optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi") } // test virtual-time APIs
     @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
     abiValidation {}

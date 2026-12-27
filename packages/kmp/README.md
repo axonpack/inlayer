@@ -217,10 +217,6 @@ Thrown by `call` and `callJson`. `code` is `TIMEOUT`, `HANDLER_FAILED`, `UNKNOWN
 | `Native`      | `onNativeRoute(path)`; the view stays where it was |
 | `External`    | The system browser                                 |
 
-### Android core classes
-
-On Android the package also exposes the shared native core it's built on: `InlayerRequestInterceptor`, `InlayerFiles`, `InlayerBridge`, `InlayerSender`, `InlayerMedia`, `InlayerMediaPolicy`, `InlayerMediaDecision`, `RouteResolver`, `RouteTable`, `Resolution` and `parseRouteTable`. They serve and connect a `WebView` you create yourself; `native/README.md` describes them.
-
 ## Example
 
 `example/` is a Compose Multiplatform app (Android and iOS) that shows the repository's shared example web app, `example/web`, and implements both sides of its contract (`example/web/bridge.ts`). From the repository root:

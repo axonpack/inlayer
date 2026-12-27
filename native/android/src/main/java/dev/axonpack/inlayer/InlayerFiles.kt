@@ -8,7 +8,7 @@ import java.io.InputStream
  * Where the host keeps the exported web app. [open] gets a path inside the export that starts with
  * `/` and is already percent-decoded, and returns null when there's no such file.
  */
-fun interface InlayerFiles {
+internal fun interface InlayerFiles {
   fun open(path: String): InputStream?
 
   companion object {

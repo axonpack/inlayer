@@ -1,7 +1,7 @@
 package dev.axonpack.inlayer
 
 /** Route table written by `inlayer build` (`_inlayer/routes.json`), parsed by the host. */
-data class RouteTable(
+internal data class RouteTable(
   val placeholder: String,
   val csp: String,
   val routes: List<Route>,
@@ -10,13 +10,13 @@ data class RouteTable(
   data class Route(val regex: Regex, val file: String, val emptyFile: String?, val substitute: Boolean)
 }
 
-data class Resolution(val file: String, val status: Int, val value: String? = null)
+internal data class Resolution(val file: String, val status: Int, val value: String? = null)
 
 /**
  * Kotlin port of the TypeScript resolver (`spec/ROUTES.md`); every port runs against `spec/fixtures/routes`.
  * Plain Kotlin with no Android or JSON dependency.
  */
-object RouteResolver {
+internal object RouteResolver {
   private val pageSuffix = Regex("""^(.*?)(\.html|\.txt|/__next\.[^/]*\.txt)$""")
   private val safeValue = Regex("""^[A-Za-z0-9._~%/-]+$""")
   private val lastSegmentHasDot = Regex("""\.[^/]*$""")
