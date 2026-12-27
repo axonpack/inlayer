@@ -2,7 +2,7 @@
 
 How a page running in the app calls the host (the native app around it), and how the host calls the
 page. Every host (React Native, Flutter, Kotlin Multiplatform) and the web package `@inlayer/web`
-follow this file and run `fixtures/rpc.json`.
+follow this file and run `fixtures/rpc.json` and `fixtures/rpc-caller.json`.
 
 Protocol version: `1`.
 
@@ -133,3 +133,20 @@ Signals (messages with no `id`) run the same handlers and never get a reply. Eac
 for none) and the expected handler calls. A reply's `error` is compared by `code` only, except for
 `HANDLER_FAILED`, where `message` is compared too. The receiver's app origin is the fixture's
 `origin`.
+
+`fixtures/rpc-caller.json` runs a caller through a list of steps and checks what it sent and how each
+call settled. Every host runs every case. The page runs only the cases without `"host": true`. The
+loader sets the caller's timeout to the fixture's `timeoutMs`, and a host's app origin to `origin`.
+
+| Step                        | What the loader does                                                           |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `{ "call", "args" }`        | Calls the method and records how the call settles                              |
+| `{ "signal", "args" }`      | Sends the method as a signal                                                   |
+| `{ "receive": text }`       | Hands the text to the caller as a message from the page's main frame           |
+| `{ "reply": n, "message" }` | Receives `message` with `id` set to the id of the `n`th call (counting from 0) |
+| `{ "advance": ms }`         | Moves the clock forward                                                        |
+
+`sent` lists the messages the caller sent, in order. The loader picks no id format: it replaces each
+`id` with `#n`, where `n` counts the distinct ids in the order they were first sent. `settled` has
+one entry per call, in call order: `null` while the call is open, `{ "value": … }` when it resolved
+(a missing `value` is `null`), and `{ "code": … }` when it failed.

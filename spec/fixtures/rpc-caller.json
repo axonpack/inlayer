@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "origin": "https://inlayer.localhost",
+  "timeoutMs": 1000,
+  "cases": [
+    {
+      "name": "a host holds calls and signals until the page is ready",
+      "host": true,
+      "steps": [
+        { "call": "getUser", "args": ["1"] },
+        { "signal": "track", "args": [{ "name": "open" }] }
+      ],
+      "sent": [],
+      "settled": [null]
+    },
+    {
+      "name": "ready sends what the host held, in order",
+      "host": true,
+      "steps": [
+        { "call": "getUser", "args": ["1"] },
+        { "signal": "track", "args": [{ "name": "open" }] },
+        { "call": "cartCount", "args": [] },
+        { "receive": "{\"v\":1,\"ready\":true}" }
+      ],
+      "sent": [
+        { "v": 1, "id": "#0", "method": "getUser", "args": ["1"] },
+        { "v": 1, "method": "track", "args": [{ "name": "open" }] },
+        { "v": 1, "id": "#1", "method": "cartCount", "args": [] }
+      ],
+      "settled": [null, null]
+    },
+    {
+      "name": "a signal has no id and never settles",
+      "steps": [
+        { "receive": "{\"v\":1,\"ready\":true}" },
+        { "signal": "track", "args": [1] },
+        { "advance": 1000 }
+      ],
+      "sent": [{ "v": 1, "method": "track", "args": [1] }],
+      "settled": []
+    },
+    {
+      "name": "replies settle out of order",
+      "steps": [
+        { "receive": "{\"v\":1,\"ready\":true}" },
+        { "call": "a", "args": [] },
+        { "call": "b", "args": [] },
+        { "reply": 1, "message": { "v": 1, "ok": true, "value": "b" } },
+        { "reply": 0, "message": { "v": 1, "ok": true, "value": "a" } }
+      ],
+      "sent": [
+        { "v": 1, "id": "#0", "method": "a", "args": [] },
+        { "v": 1, "id": "#1", "method": "b", "args": [] }
+      ],
+      "settled": [{ "value": "a" }, { "value": "b" }]
+    },
+    {
+      "name": "an error reply rejects with its code",
+      "steps": [
+        { "receive": "{\"v\":1,\"ready\":true}" },
+        { "call": "save", "args": ["x"] },
+        {
+          "reply": 0,
+          "message": {
+            "v": 1,
+            "ok": false,
+            "error": { "code": "HANDLER_FAILED", "message": "nope" }
+          }
+        }
+      ],
+      "sent": [{ "v": 1, "id": "#0", "method": "save", "args": ["x"] }],
+      "settled": [{ "code": "HANDLER_FAILED" }]
+    },
+    {
+      "name": "no timeout before timeoutMs",
+      "steps": [
+        { "receive": "{\"v\":1,\"ready\":true}" },
+        { "call": "slow", "args": [] },
+        { "advance": 999 }
+      ],
+      "sent": [{ "v": 1, "id": "#0", "method": "slow", "args": [] }],
+      "settled": [null]
+    },
+    {
+      "name": "no reply fails with TIMEOUT after timeoutMs",
+      "steps": [
+        { "receive": "{\"v\":1,\"ready\":true}" },
+        { "call": "slow", "args": [] },
+        { "advance": 1000 }
+      ],
+      "sent": [{ "v": 1, "id": "#0", "method": "slow", "args": [] }],
+      "settled": [{ "code": "TIMEOUT" }]
+    },
+    {
+      "name": "a reply for an unknown id is ignored",
+      "steps": [
+        { "receive": "{\"v\":1,\"ready\":true}" },
+        { "call": "count", "args": [] },
+        { "receive": "{\"v\":1,\"id\":\"unknown\",\"ok\":true,\"value\":1}" },
+        { "reply": 0, "message": { "v": 1, "ok": true, "value": 2 } }
+      ],
+      "sent": [{ "v": 1, "id": "#0", "method": "count", "args": [] }],
+      "settled": [{ "value": 2 }]
+    }
+  ]
+}
