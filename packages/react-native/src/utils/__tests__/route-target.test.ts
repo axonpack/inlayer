@@ -21,3 +21,13 @@ describe("routeTarget", () => {
     expect(routeTarget(url, origin, rules)).toEqual({ target, path });
   });
 });
+
+describe("routeTarget with stateful regexes", () => {
+  it("matches a global or sticky rule every time", () => {
+    const global = [{ match: /^\/native/g, target: "native" as const }];
+    const sticky = [{ match: /^\/native/y, target: "native" as const }];
+    for (const list of [global, sticky])
+      for (let i = 0; i < 3; i++)
+        expect(routeTarget(`${origin}/native/a`, origin, list).target).toBe("native");
+  });
+});
