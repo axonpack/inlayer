@@ -265,10 +265,10 @@ xcrun simctl openurl <udid> inlayerexample://items/42
 
 ## Tests
 
-| Command                                                                         | What it checks                                                                                                                                  |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run test` (in this folder)                                                 | The bridge's app side, routing rules and the web copy step                                                                                      |
-| `maestro test e2e/routing-and-bridge.yaml` (in `example`, with a Release build) | Deep links into each kind of route, client navigation, reload, back, the 404 page, calls each way, `$` methods each way and a native route rule |
+| Command                                                                                                                                | What it checks                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run test` (in this folder)                                                                                                        | The bridge's app side, routing rules and the web copy step                                                                                                              |
+| `maestro test -e APP_ID=dev.axonpack.inlayer.example -e HOST=rn example/e2e/bridge-and-routing.yaml` (repo root, with a Release build) | Calls each way, `$` methods each way, client navigation, reload, back, a native route rule, and (`deep-links.yaml`) deep links into each kind of route and the 404 page |
 
 The route resolver and the RPC protocol are tested in `native/` and `@inlayer/web` against the
 shared fixtures in `spec/fixtures`.

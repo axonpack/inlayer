@@ -9,8 +9,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 // The contract the example site defines; both sides type their calls from it.
 import type { AppBridge } from "../../../example/web/bridge";
 
-let tracked = 0;
-let onTrack = (_count: number) => {};
+let onTrack = (_event: string) => {};
 
 const bridge = createBridge<AppBridge>({
   native: {
@@ -22,7 +21,7 @@ const bridge = createBridge<AppBridge>({
           { text: "Yes", onPress: () => resolve(true) },
         ]),
       ),
-    track: () => onTrack(++tracked),
+    track: (event) => onTrack(event),
   },
   onWebError: (error) => console.warn("web error", error.message),
 });
@@ -42,7 +41,7 @@ export default function App() {
   const [canGoBack, setCanGoBack] = useState(false);
   const [status, setStatus] = useState("");
   useEffect(() => {
-    onTrack = (count) => setStatus(`tracked: ${count}`);
+    onTrack = (event) => setStatus(`Tracked: ${event}`);
   }, []);
 
   return (
@@ -51,11 +50,17 @@ export default function App() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}>
           <Button title="Back" disabled={!canGoBack} onPress={() => web.current?.goBack()} />
           <Button
-            title="Cart count"
-            onPress={async () => setStatus(`cart: ${await bridge.web.cartCount()}`)}
+            title="Cart"
+            onPress={async () => setStatus(`Cart: ${await bridge.web.cartCount()}`)}
           />
-          <Button title="Banner" onPress={() => bridge.web.$showBanner("Hello from the app")} />
-          <Button title="Shop" onPress={() => web.current?.navigate("/shop")} />
+          <Button
+            title="Banner"
+            onPress={() => {
+              bridge.web.$showBanner("Hello from the app");
+              setStatus("Banner sent");
+            }}
+          />
+          <Button title="Open shop" onPress={() => web.current?.navigate("/shop")} />
           <Text testID="status">{status}</Text>
         </View>
         <InlayerView
@@ -64,7 +69,9 @@ export default function App() {
           path={path}
           onNavigationStateChange={(state) => setCanGoBack(state.canGoBack)}
           routes={[{ match: /^\/native-only/, target: "native" }]}
-          onNativeRoute={(to) => Alert.alert("Native screen", to)}
+          onNativeRoute={(to) =>
+            Alert.alert(`Native screen for ${to}`, undefined, [{ text: "Close" }])
+          }
         />
         <StatusBar style="dark" />
       </SafeAreaView>

@@ -58,7 +58,7 @@ fun App() {
                 Choice("Back") { state.goBack() }
                 Choice("Cart") { scope.launch { status = "Cart: ${bridge.call<Int>("cartCount")}" } }
                 Choice("Banner") {
-                    bridge.send("showBanner", "Hello from Kotlin")
+                    bridge.send("showBanner", "Hello from the app")
                     status = "Banner sent"
                 }
                 Choice("Open shop") { state.navigate("/shop") }

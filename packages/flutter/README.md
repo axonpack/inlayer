@@ -160,17 +160,17 @@ Android's web view skips history entries that were added without a user gesture.
 ## Example
 
 `example/` shows the shared site in `example/web` of the repo and implements the native side of its
-bridge. Its README has the steps, and `example/e2e/bridge-and-routing.yaml` is the Maestro flow that
-checks it on an iOS simulator and an Android emulator.
+bridge. Its README has the steps. The Maestro flows in `example/e2e` at the repo root check it on an
+iOS simulator and an Android emulator; every host's example runs the same flows.
 
 ## Tests
 
-| Command                                            | What it checks                                                                                                      |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `flutter test`                                     | The bridge protocol against `spec/fixtures/rpc.json`, routing rules, the contract check and the bundle step         |
-| `maestro test example/e2e/media-android.yaml`      | Android only: `prompt` with the user allowing, `deny` while the app holds `CAMERA`, and `grant` with and without it |
-| `maestro test example/e2e/media-ios.yaml`          | iOS only: `prompt`, `deny` while the app holds the camera permission, and `grant` with and without it               |
-| `maestro test example/e2e/bridge-and-routing.yaml` | Calls both ways, `$` signals, each kind of route, reloads, back, a new `path` and a native rule, in the example app |
+| Command                                                                                                                      | What it checks                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `flutter test`                                                                                                               | The bridge protocol against `spec/fixtures/rpc.json`, routing rules, the contract check and the bundle step         |
+| `maestro test -e APP_ID=dev.axonpack.inlayer.flutterexample -e HOST=flutter example/e2e/bridge-and-routing.yaml` (repo root) | Calls both ways, `$` signals, each kind of route, reloads, back, a new `path` and a native rule, in the example app |
+| `maestro test -e APP_ID=dev.axonpack.inlayer.flutterexample example/e2e/media-android.yaml`                                  | Android only: `prompt` with the user allowing, `deny` while the app holds `CAMERA`, and `grant` with and without it |
+| `maestro test -e APP_ID=dev.axonpack.inlayer.flutterexample example/e2e/media-ios.yaml`                                      | iOS only: `prompt`, `deny` while the app holds the camera permission, and `grant` with and without it               |
 
 The route resolver and the transport live in the shared native core (`native/` in the repo) and are
 tested there.

@@ -9,7 +9,8 @@ bun install
 # from packages/flutter/example
 dart run inlayer:bundle ../../../example/web/out
 flutter run
-maestro test e2e/bridge-and-routing.yaml
-maestro test e2e/media-android.yaml   # Android only
-maestro test e2e/media-ios.yaml       # iOS only
+# from the repo root
+maestro test -e APP_ID=dev.axonpack.inlayer.flutterexample -e HOST=flutter example/e2e/bridge-and-routing.yaml
+maestro test -e APP_ID=dev.axonpack.inlayer.flutterexample example/e2e/media-android.yaml   # Android only
+maestro test -e APP_ID=dev.axonpack.inlayer.flutterexample example/e2e/media-ios.yaml       # iOS only
 ```

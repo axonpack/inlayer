@@ -1,12 +1,16 @@
 # Android only: the camera policy (`media` on InlayerView). Runs on an emulator with the example
-# installed: `maestro test example/e2e/media-android.yaml`
-appId: dev.axonpack.inlayer.flutterexample
+# installed (Flutter and KMP, which have the "Media" toggle):
+# `maestro test -e APP_ID=<app id> example/e2e/media-android.yaml`
+appId: ${APP_ID}
 ---
 # prompt (the default): Android asks for CAMERA, the user allows, and the page gets the camera.
 - launchApp:
     clearState: true
     permissions:
       all: deny
+- extendedWaitUntil:
+    visible: "Running on: .+"
+    timeout: 30000
 - tapOn: "Camera"
 - tapOn: "Start camera"
 - tapOn: "While using the app"
@@ -31,6 +35,9 @@ appId: dev.axonpack.inlayer.flutterexample
     clearState: true
     permissions:
       all: deny
+- extendedWaitUntil:
+    visible: "Running on: .+"
+    timeout: 30000
 - tapOn: "Media: prompt"
 - assertVisible: "Media: grant"
 - tapOn: "Camera"

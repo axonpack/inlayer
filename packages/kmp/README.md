@@ -214,9 +214,10 @@ bun install && cd example/web && bun run build && cd -   # writes example/web/ou
 cd packages/kmp
 ./gradlew -p example :androidApp:installDebug            # Android
 open example/iosApp/iosApp.xcodeproj                     # iOS, then run in Xcode
-maestro test example/e2e/bridge-and-routing.yaml         # the end-to-end flow, on either
-maestro test example/e2e/media-android.yaml              # the media policy, Android only
-maestro test example/e2e/media-ios.yaml                  # the media policy, iOS only
+cd ../..                                                 # the shared flows, from the repo root:
+maestro test -e APP_ID=dev.axonpack.inlayer.example -e HOST=kmp example/e2e/bridge-and-routing.yaml
+maestro test -e APP_ID=dev.axonpack.inlayer.example example/e2e/media-android.yaml   # Android only
+maestro test -e APP_ID=dev.axonpack.inlayer.example example/e2e/media-ios.yaml       # iOS only
 ```
 
 ## Development
