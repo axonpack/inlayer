@@ -222,29 +222,48 @@ The rest of the code imports `./storage` and never the package.
 ### Events from the app
 
 For events the app pushes to the page (battery level, push messages), add one method to `web` and fan
-it out in the page:
+it out in the page. The library has no subscribe API.
+
+```ts
+// events.ts
+type Listener = (data: unknown) => void;
+const listeners = new Map<string, Set<Listener>>();
+
+export function on(name: string, listener: Listener): () => void {
+  const set = listeners.get(name) ?? new Set<Listener>();
+  listeners.set(name, set);
+  set.add(listener);
+  return () => {
+    set.delete(listener);
+  };
+}
+
+export function event(name: string, data: unknown): void {
+  listeners.get(name)?.forEach((listener) => listener(data));
+}
+```
 
 ```ts
 // bridge.ts
-web: { event(name: string, data: unknown): void }
+import { event } from "./events";
 
-// events.ts
-const listeners = new Map<string, Set<(data: unknown) => void>>();
-
-export function on(name: string, listener: (data: unknown) => void) {
-  const set = listeners.get(name) ?? new Set();
-  listeners.set(name, set.add(listener));
-  return () => void set.delete(listener);
-}
-
-export const event = (name: string, data: unknown) =>
-  listeners.get(name)?.forEach((listener) => listener(data));
+// in the contract:  web: { event(name: string, data: unknown): void; … }
+export const bridge = inlayer<AppBridge>({ web: { event, … } });
 ```
 
-Pass `event` in `web` when you call `inlayer`, and the app sends with `bridge.web.$event("battery", 80)`,
-which doesn't wait for the page.
-`on` returns a function that removes the listener, so it can be an effect's cleanup:
-`useEffect(() => on("battery", setLevel), [])`.
+The app sends with `bridge.web.$event("battery", 80)`, which doesn't wait for the page. `on` returns a
+function that removes the listener, and it returns `void`, so it works as an effect's cleanup:
+
+```ts
+useEffect(() => on("battery", (level) => setLevel(level as number)), []);
+```
+
+## Sending binary data
+
+Arguments and results are JSON, so binary data goes as a base64 string (or a file path the app can
+read). Base64 makes it about a third larger, and the whole message sits in memory on both sides.
+It suits images, small documents and signatures. For anything over a few megabytes, keep the file in
+the app and pass its path or an id. There are no streams, and a call can't be cancelled.
 
 ## Camera, microphone and cookies
 
@@ -299,8 +318,17 @@ Every HTML page is served with this policy unless you pass `--csp`:
 default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-ancestors 'none'
 ```
 
-`--csp` replaces the whole policy, so start from this one and add what the app needs. For
-WebAssembly, add `'wasm-unsafe-eval'` to `script-src`. For scripts from a CDN, add its origin:
+`--csp` replaces the whole policy, so start from this one and add what the app needs. Each row adds
+one entry to the directive in the first column:
+
+| The page needs                  | Add to                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| WebAssembly                     | `script-src`: `'wasm-unsafe-eval'`                                         |
+| Scripts from a CDN              | `script-src`: the CDN's origin, such as `https://cdn.example.com`          |
+| Video or audio from the network | `media-src`: `'self' https:` (it falls back to `default-src` when missing) |
+| A frame from another site       | `frame-src`: its origin (it falls back to `default-src` when missing)      |
+
+For example, WebAssembly and a CDN script:
 
 ```sh
 npx inlayer build next --csp "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.example.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-ancestors 'none'"

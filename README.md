@@ -35,6 +35,61 @@ browser. A few limits:
 
 `example/e2e/storage.yaml` checks that both survive a restart in every host's example.
 
+## Compatibility
+
+| Part                         | Supported                                                                                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web app                      | Next.js 15 and 16 (App Router and Pages Router, `output: 'export'` only), Vite, plain static sites                                           |
+| `@inlayer/react-native`      | React Native 0.80 or later with the New Architecture, React 19, iOS 15.1+, Android 7 (API 24)+. The config plugin needs Expo SDK 55 or later |
+| `inlayer` (Flutter)          | Flutter 3.50 or later (Dart 3.14), iOS 15.1+, Android 7 (API 24)+                                                                            |
+| `dev.axonpack:inlayer` (KMP) | Kotlin 2.5.0, Compose Multiplatform 1.13.0, Android 7 (API 24)+, iOS (device and Apple silicon simulator)                                    |
+| Bridge protocol              | Version 2 (`spec/RPC.md`)                                                                                                                    |
+
+All four packages share one version. A page and an app work together when they have the same major
+version and speak the same protocol version. A page built with another protocol version gets a
+`Protocol mismatch` report and its calls fail with `VERSION`. Upgrade `@inlayer/web` and the host
+package together.
+
+## Features by host
+
+`Yes` is in the current release. `1.0` is planned for the 1.0.0 release and isn't built yet.
+
+| Feature                                                    | React Native       | Flutter | KMP |
+| ---------------------------------------------------------- | ------------------ | ------- | --- |
+| Fixed origin, route table, `404.html`                      | Yes                | Yes     | Yes |
+| Typed calls both ways, `$` signals, protocol version check | Yes                | Yes     | Yes |
+| Calls lost to a reload fail with `TIMEOUT`                 | Yes                | Yes     | Yes |
+| Error code from a thrown error                             | 1.0                | 1.0     | 1.0 |
+| Timeout per method                                         | 1.0                | 1.0     | 1.0 |
+| Go back, with the Android back button and iOS swipe-back   | Yes                | Yes     | Yes |
+| `navigate(path)`                                           | Yes                | 1.0     | Yes |
+| Reload                                                     | Yes                | Yes     | 1.0 |
+| Dev server URL in debug builds                             | Yes                | Yes     | 1.0 |
+| Debug check of handler names against `contract.json`       | No, types cover it | Yes     | 1.0 |
+| Reload after the renderer stops, reported to `onWebError`  | No                 | Yes     | Yes |
+| `window.open` and `target="_blank"` follow the route rules | Yes                | Yes     | Yes |
+| Camera and microphone policy (`deny`, `prompt`, `grant`)   | Yes                | Yes     | Yes |
+| Camera capture from a file input on Android                | Yes                | 1.0     | 1.0 |
+| Android file and content access off                        | Yes                | Yes     | 1.0 |
+| Page inspectable in debug builds only                      | Yes                | Yes     | Yes |
+
+## Limits
+
+- Only the bundled pages get the bridge, and only in the main frame on the app origin. Frames and
+  other origins get `FORBIDDEN`. Remote pages get no bridge.
+- Next.js works only with `output: 'export'`. There's no server, so no API routes, middleware or
+  image optimization.
+- Cookies don't work on iOS (see [Storage](#storage)). Service workers aren't supported.
+- Requests to your API carry the app origin, so the API must allow `inlayer://localhost` and
+  `https://inlayer.localhost` in its CORS rules (`spec/ROUTES.md`).
+- On Android the app has to keep folders that start with `_` in its assets and needs the `INTERNET`
+  permission. Each host README has the setting.
+- Every HTML page carries a strict Content Security Policy. WebAssembly and scripts from a CDN need
+  `--csp` (`packages/web/README.md`).
+- Arguments and results are JSON. Send binary data as base64, which is about a third larger, and keep
+  each message small. There are no streams, no cancellation and no subscribe API.
+- The web bundle ships inside the app. Changing it needs an app release.
+
 ## Development
 
 Bun 1.4.2 and Node 24.
@@ -70,7 +125,8 @@ packs both packages and runs `npm publish --dry-run` without tagging anything.
 
 Every package shares one version. Changesets bumps `@inlayer/web` and `@inlayer/react-native`
 together, and the Version Packages PR runs `scripts/versions.sh sync`, which writes the same version
-into `packages/flutter/pubspec.yaml` and `VERSION_NAME` in `packages/kmp/gradle.properties`, and
+into `packages/flutter/pubspec.yaml`, `VERSION_NAME` in `packages/kmp/gradle.properties` and the
+setup snippet in `packages/kmp/README.md`, and
 renames a leading `## Unreleased` in `packages/flutter/CHANGELOG.md` to that version. CI runs
 `scripts/versions.sh` and fails when any of the four differ. Add Flutter notes under
 `## Unreleased` as changes land.
@@ -82,6 +138,16 @@ PR is merged, push `inlayer-v<version>` (pub.dev) or `inlayer-kmp-v<version>` (M
 its `pub.dev` or `maven-central` environment, which accepts only its tag pattern and `main`. pub.dev uses OIDC, so it needs no
 secret. Maven Central takes five `ORG_GRADLE_PROJECT_*` secrets: the Portal token pair and the
 signing key, its id and its password.
+
+Before tagging a release:
+
+- [ ] `scripts/versions.sh` passes and the changelogs name every change a user can see.
+- [ ] `ci.yml`, `ios.yml` and a manual run of `e2e.yml` on the release commit are green.
+- [ ] Swipe-back, by hand on an iOS simulator or device in each example app (React Native, Flutter,
+      KMP). Maestro can't start WebKit's gesture. Open a second page, swipe from the left edge, and
+      check that the page goes back one entry.
+- [ ] After publishing, `npm view @inlayer/web version` and `npm view @inlayer/react-native version`,
+      the version on pub.dev and the version on Maven Central all show the new number.
 
 ## License
 
