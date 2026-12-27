@@ -66,7 +66,7 @@ package together.
 | Reload                                                     | Yes                | Yes     | 1.0 |
 | Dev server URL in debug builds                             | Yes                | Yes     | 1.0 |
 | Debug check of handler names against `contract.json`       | No, types cover it | Yes     | 1.0 |
-| Reload after the renderer stops, reported to `onWebError`  | No                 | Yes     | Yes |
+| Reload after the renderer stops, reported to `onWebError`  | Yes                | Yes     | Yes |
 | `window.open` and `target="_blank"` follow the route rules | Yes                | Yes     | Yes |
 | Camera and microphone policy (`deny`, `prompt`, `grant`)   | Yes                | Yes     | Yes |
 | Camera capture from a file input on Android                | Yes                | 1.0     | 1.0 |

@@ -147,11 +147,11 @@ new page.
 
 ### `createBridge(options)`
 
-| Option       | Type                            | What it does                                                                                                    |
-| ------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `native`     | the contract's `native` methods | What the page can call. Arguments and results must be JSON values.                                              |
-| `timeoutMs`  | `number`                        | How long a call to the page waits before `TIMEOUT`. Default 30000.                                              |
-| `onWebError` | `({ message, stack? }) => void` | Called with errors the page didn't catch, and once per page load when the page speaks another protocol version. |
+| Option       | Type                            | What it does                                                                                                                                                      |
+| ------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `native`     | the contract's `native` methods | What the page can call. Arguments and results must be JSON values.                                                                                                |
+| `timeoutMs`  | `number`                        | How long a call to the page waits before `TIMEOUT`. Default 30000.                                                                                                |
+| `onWebError` | `({ message, stack? }) => void` | Called with errors the page didn't catch, once per page load when the page speaks another protocol version, and when the view reloads after its renderer stopped. |
 
 It returns `{ web }`, whose methods call the page's handlers and whose `$` twins send to them
 without waiting. Create a bridge once, outside render
@@ -218,6 +218,15 @@ from `@inlayer/web`.
   are never redirected.
 - `window.open()` and links with `target="_blank"` don't open a second web view. The URL goes
   through these rules like any navigation, so a page of the app opens in place.
+
+### When the renderer stops
+
+When the web view's renderer stops (it crashed, or the system killed it for memory), the view
+reloads the page on the same URL, once. On Android the view replaces the web view with a new one, so
+its back history is gone. `onWebError` gets `The web view's renderer stopped; reloaded <url>`. Calls
+the old page had already received fail with `TIMEOUT`. If the renderer stops again before the
+reloaded page has finished loading, the view doesn't reload again and `onWebError` says so. Your
+`onRenderProcessGone` (Android) and `onContentProcessDidTerminate` (iOS) handlers are still called.
 
 ### Errors
 
