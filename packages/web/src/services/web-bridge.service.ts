@@ -11,9 +11,6 @@ const transport = (): Transport | undefined =>
     ? undefined
     : (window as unknown as Record<string, Transport | undefined>)[TRANSPORT];
 
-/** True inside an inlayer host, false in a plain browser and during server rendering. */
-export const available: boolean = transport() !== undefined;
-
 export type InlayerOptions<C extends AnyContract> = {
   /** The methods the app can call on this page. */
   web: Handlers<C["web"]>;
@@ -24,6 +21,7 @@ export type InlayerOptions<C extends AnyContract> = {
 export type WebBridge<C extends AnyContract> = {
   /** Calls into the app. */
   native: Caller<C["native"]>;
+  /** True inside an inlayer host, false in a plain browser and during server rendering. */
   available: boolean;
 };
 

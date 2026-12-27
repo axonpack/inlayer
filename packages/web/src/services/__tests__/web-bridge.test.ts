@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { available, inlayer } from "../../index.js";
+import { inlayer } from "../../index.js";
 
 // Runs before the imports, so the page has a transport when the web package loads.
 const { posted, assign } = vi.hoisted(() => {
@@ -29,7 +29,6 @@ describe("inside an app", () => {
   const bridge = inlayer<Bridge>({ web: { cartCount: async () => 3, refresh } });
 
   it("is available and tells the host it's ready", () => {
-    expect(available).toBe(true);
     expect(bridge.available).toBe(true);
     expect(JSON.parse(posted[0]!)).toEqual({ v: 1, ready: true });
   });

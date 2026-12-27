@@ -109,7 +109,7 @@ is one of:
 | `TIMEOUT`        | No answer within `timeoutMs` (30 seconds by default)                         |
 | `UNAVAILABLE`    | The page isn't running inside an app                                         |
 
-In a plain browser, `available` (exported, and on the bridge) is `false`, calls reject at once with
+In a plain browser, `bridge.available` is `false`, calls reject at once with
 `UNAVAILABLE`, and `$` calls do nothing.
 
 ## Build for the app
