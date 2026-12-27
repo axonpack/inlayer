@@ -11,6 +11,7 @@ new framework starts here.
 | `fixtures/routes/*.json`   | Resolver cases for the `next`, `spa` and `static` adapters                                      |
 | `fixtures/rpc.json`        | Receiver cases for the bridge protocol                                                          |
 | `fixtures/rpc-caller.json` | Caller cases for the bridge protocol: the ready queue, replies and timeouts                     |
+| `fixtures/responses.json`  | Response cases for the native file servers: status, headers and body                            |
 
 The framework-free native code that implements `ROUTES.md` and the transport in `RPC.md` is in
 `native/ios` (a Swift package) and `native/android` (an Android library).
