@@ -166,6 +166,12 @@ What the web view does on its own, the same as in the React Native host:
   through the routing rules like any navigation: a page of the app opens in place, and other origins
   open in the system browser.
 
+## Storage
+
+`localStorage` and `IndexedDB` stay across launches and app updates, since the origin never changes.
+Cookies don't work on iOS, and secrets belong in the Keychain or Keystore behind a bridge method.
+The repo's README has the details ([Storage](../../README.md#storage)).
+
 ## Security
 
 - Only pages from the app's origin, in the main frame, can call `handlers`. Anything else gets

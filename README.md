@@ -17,6 +17,21 @@ Docs: [axonpack.dev/docs/inlayer](https://axonpack.dev/docs/inlayer/)
 | `packages/kmp`          | [`dev.axonpack:inlayer`](packages/kmp): the Kotlin Multiplatform host for Android and iOS         |
 | `example/web`           | A Next.js site every example app bundles                                                          |
 
+## Storage
+
+The origin never changes (`inlayer://localhost` on iOS, `https://inlayer.localhost` on Android), so
+the page's `localStorage` and `IndexedDB` stay across launches and app updates, like a site's in a
+browser. A few limits:
+
+- Cookies don't work on iOS, where the page is served on a custom scheme. Keep state in
+  `localStorage` or `IndexedDB`, or ask the app.
+- The system can clear web storage when the device runs low on space, and clearing the app's data
+  removes it.
+- Keep tokens and keys out of web storage. Add a method to the contract that the app backs with the
+  Keychain on iOS or the Keystore on Android, and call it from the page.
+
+`example/e2e/storage.yaml` checks that both survive a restart in every host's example.
+
 ## Development
 
 Bun 1.4.2 and Node 24.

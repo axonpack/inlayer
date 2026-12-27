@@ -143,6 +143,12 @@ What the web view does on its own, the same as in the React Native host:
 - In debug builds the page can be inspected: Safari's Web Inspector on iOS 16.4+ (a debug binary), and Chrome DevTools (`chrome://inspect`) on Android (a debuggable app). Release builds can't be inspected.
 - `window.open()` and links with `target="_blank"` don't open a second web view. The URL goes through the route rules like any navigation: a page of the app opens in place, and other origins open in the system browser.
 
+## Storage
+
+`localStorage` and `IndexedDB` stay across launches and app updates, since the origin never changes.
+Cookies don't work on iOS, and secrets belong in the Keychain or Keystore behind a bridge method.
+The repo's README has the details ([Storage](../../README.md#storage)).
+
 ## Reference
 
 ### `InlayerView`

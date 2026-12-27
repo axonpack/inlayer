@@ -242,6 +242,12 @@ The page's requests to your API carry the app origin: `inlayer://localhost` on i
 that only allows hosts named `localhost` covers the iOS origin and not the Android one. See "CORS:
 origins your API must allow" in `spec/ROUTES.md`.
 
+## Storage
+
+`localStorage` and `IndexedDB` stay across launches and app updates, since the origin never changes.
+Cookies don't work on iOS, and secrets belong in the Keychain or Keystore behind a bridge method.
+The repo's README has the details ([Storage](../../README.md#storage)).
+
 ## Security
 
 - The bundle is served on its own origin. Pages from it can call the app, and nothing else can.

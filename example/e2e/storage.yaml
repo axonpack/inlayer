@@ -1,0 +1,26 @@
+# Web storage on the app origin survives an app restart: the page writes a fresh token to
+# localStorage and IndexedDB, the app stops and starts again (keeping its data), and both still
+# hold the token. Every host, iOS and Android:
+#   maestro test -e APP_ID=<app id> example/e2e/storage.yaml
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Running on: .+"
+    timeout: 30000
+- tapOn: "Storage"
+- tapOn: "Write token"
+- copyTextFrom:
+    text: "token-[a-z0-9]+"
+- assertVisible: "Local storage: ${maestro.copiedText}"
+- assertVisible: "IndexedDB: ${maestro.copiedText}"
+
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Running on: .+"
+    timeout: 30000
+- tapOn: "Storage"
+- assertVisible: "Local storage: ${maestro.copiedText}"
+- assertVisible: "IndexedDB: ${maestro.copiedText}"
