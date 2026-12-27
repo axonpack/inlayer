@@ -26,7 +26,7 @@ export default function Home() {
           <Link href="/camera">Camera</Link>
         </li>
         <li>
-          <Link href="/video">Video</Link>
+          <Link href="/video">Open video</Link>
         </li>
         <li>
           <Link href="/storage">Storage</Link>

@@ -1,0 +1,18 @@
+# A bundled mp4 plays and seeks (seeking needs the host to serve byte ranges). Every host, both OSes:
+# `maestro test -e APP_ID=<app id> example/e2e/video.yaml`
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Running on: .+"
+    timeout: 30000
+- tapOn: "Open video"
+- tapOn: "Play video"
+- extendedWaitUntil:
+    visible: "Video: playing"
+    timeout: 15000
+- tapOn: "Seek video"
+- extendedWaitUntil:
+    visible: "Video: seeked"
+    timeout: 15000
