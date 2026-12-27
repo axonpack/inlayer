@@ -73,6 +73,9 @@ public actual fun InlayerView(
                 WebView(context).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    // Everything is served from the app origin, so the page never needs file:// or content:// URLs.
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
                     val interceptor = InlayerRequestInterceptor(InlayerFiles.assets(context.assets))
                     webViewClient =
                         object : WebViewClient() {

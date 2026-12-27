@@ -70,7 +70,7 @@ package together.
 | `window.open` and `target="_blank"` follow the route rules | Yes                | Yes     | Yes |
 | Camera and microphone policy (`deny`, `prompt`, `grant`)   | Yes                | Yes     | Yes |
 | Camera capture from a file input on Android                | Yes                | 1.0     | 1.0 |
-| Android file and content access off                        | Yes                | Yes     | 1.0 |
+| Android file and content access off                        | Yes                | Yes     | Yes |
 | Page inspectable in debug builds only                      | Yes                | Yes     | Yes |
 
 ## Limits
