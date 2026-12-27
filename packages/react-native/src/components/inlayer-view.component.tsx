@@ -1,7 +1,7 @@
 import { EVENT } from "@inlayer/web/host";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { ComponentType, Ref } from "react";
-import { BackHandler, Linking } from "react-native";
+import { BackHandler, Linking, Platform } from "react-native";
 
 import { LOAD_MARKER } from "../consts/message.const";
 import { bundleOrigin, TRANSPORT_SCRIPT } from "../consts/web-view.const";
@@ -30,6 +30,9 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
   const webView = useRef<WebViewHandle>(null);
   const origin = __DEV__ && devServerUrl ? devServerUrl.replace(/\/$/, "") : bundleOrigin();
   const [initialUri] = useState(() => origin + path);
+  // Android can't revive a web view whose renderer died, so a new one replaces it (a new `key`)
+  // and opens `uri`, the page the old one was on.
+  const [replacement, setReplacement] = useState({ key: 0, uri: initialUri });
   const [canGoBack, setCanGoBack] = useState(false);
   const pageUrl = useRef(initialUri);
   // The send callback runs later, from the bridge, so reading the refs there is safe.
@@ -58,6 +61,26 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
     link.navigate(path);
   }, [path, link]);
 
+  // After the renderer dies the page reloads once. If it dies again before the reloaded page
+  // finishes loading, it stays down and only reports.
+  const recovering = useRef(false);
+  const rendererStopped = () => {
+    const url = pageUrl.current;
+    if (recovering.current) {
+      link.report(
+        `The web view's renderer stopped again while reloading ${url}; not reloaded again`,
+      );
+      return;
+    }
+    recovering.current = true;
+    link.reset();
+    if (Platform.OS === "android") {
+      setReplacement((last) => ({ key: last.key + 1, uri: url }));
+      setCanGoBack(false);
+    } else webView.current?.reload();
+    link.report(`The web view's renderer stopped; reloaded ${url}`);
+  };
+
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       if (!canGoBack) return false;
@@ -73,8 +96,9 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
       // One window on Android, so window.open and target=_blank load here, through the route rules.
       setSupportMultipleWindows={false}
       {...props}
+      key={replacement.key}
       ref={webView}
-      source={{ uri: initialUri }}
+      source={{ uri: replacement.uri }}
       originWhitelist={[`${origin}*`]}
       // Ours runs first, so the transport exists before the app's own script (a debugging hook, say).
       injectedJavaScriptBeforeContentLoaded={
@@ -99,6 +123,18 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
       onLoadStart={(event) => {
         pageUrl.current = event.nativeEvent.url;
         props.onLoadStart?.(event);
+      }}
+      onLoadEnd={(event) => {
+        recovering.current = false;
+        props.onLoadEnd?.(event);
+      }}
+      onRenderProcessGone={(event) => {
+        rendererStopped();
+        props.onRenderProcessGone?.(event);
+      }}
+      onContentProcessDidTerminate={(event) => {
+        rendererStopped();
+        props.onContentProcessDidTerminate?.(event);
       }}
       onNavigationStateChange={(state) => {
         pageUrl.current = state.url;

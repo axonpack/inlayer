@@ -18,6 +18,7 @@ export type InlayerBridge<C extends AnyContract> = {
 
 type Wiring = {
   peer: Peer;
+  onWebError: BridgeOptions<AnyContract>["onWebError"];
   /** Set by the view: where messages for the page go, and the app origin they may come from. */
   target: { send?: (text: string) => void; origin?: string };
 };
@@ -45,7 +46,7 @@ export function createBridge<C extends AnyContract>(options: BridgeOptions<C>): 
     onMismatch: (version) => options.onWebError?.({ message: mismatchMessage("page", version) }),
   });
   const bridge = { web: peer.caller as unknown as Caller<C["web"]> };
-  wiring.set(bridge, { peer, target });
+  wiring.set(bridge, { peer, target, onWebError: options.onWebError });
   return bridge;
 }
 
@@ -65,6 +66,8 @@ export function wire(
       // reaches the channel directly counts as the main frame.
       found.peer.receive(text, { origin: originOf(url), mainFrame: true }),
     reset: found.peer.reset,
+    /** Reports something the view did on its own, such as a reload, to `onWebError`. */
+    report: (message: string) => found.onWebError?.({ message }),
     navigate: (path: string) => found.peer.signal(NAVIGATE, [path]),
   };
 }

@@ -23,6 +23,14 @@ function setup() {
 }
 
 describe("the app's side of the bridge", () => {
+  it("reports what the view did on its own to onWebError", () => {
+    const { link, onWebError } = setup();
+    link.report("The web view's renderer stopped; reloaded inlayer://localhost/");
+    expect(onWebError).toHaveBeenCalledWith({
+      message: "The web view's renderer stopped; reloaded inlayer://localhost/",
+    });
+  });
+
   it("answers the page's calls and runs its signals", async () => {
     const { link, sent, track, onWebError } = setup();
     await link.receive(
