@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -205,6 +206,11 @@ class _InlayerViewState extends State<InlayerView> {
       // The iOS swipe-back gesture walks the web history natively.
       return UiKitView(
         viewType: 'inlayer/view',
+        // The web view takes every touch at once. Without it, Flutter holds touches back while its
+        // gesture arena decides, and quick taps can get lost.
+        gestureRecognizers: {
+          Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+        },
         creationParams: params,
         creationParamsCodec: codec,
         onPlatformViewCreated: _created,
