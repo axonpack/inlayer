@@ -11,6 +11,8 @@ The build is served from a fixed in-app origin, with no local server:
 
 Every path resolves from the build's route table, including Next's `[id]`, `[...slug]` and `[[...opt]]` pages, and unknown paths get `404.html` with status 404. The web app's own router keeps working. `spec/ROUTES.md` and `spec/RPC.md` at the repository root describe the serving and the bridge in full.
 
+Set up the web app with [`@inlayer/web`](https://github.com/axonpack/inlayer/tree/main/packages/web). Its README covers installing it, the build config for Next.js and Vite, and calling the app from the page.
+
 The package isn't on Maven Central yet. Its coordinate will be `dev.axonpack:inlayer`.
 
 ## Setup
