@@ -38,6 +38,10 @@ class BridgeReceiveTest {
                     calls.add(call("fail", it))
                     error("boom")
                 }
+                bridge.handleJson("failWith") {
+                    calls.add(call("failWith", it))
+                    throw BridgeException(it[0].jsonPrimitive.content, "boom")
+                }
                 bridge.handleJson("log") {
                     calls.add(call("log", it))
                     null
@@ -51,11 +55,8 @@ class BridgeReceiveTest {
                         from.getValue("mainFrame").jsonPrimitive.boolean,
                     )
                 val name = case.getValue("name").jsonPrimitive.content
-                assertEquals(
-                    comparable(case.getValue("reply")),
-                    comparable(reply?.let(Json::parseToJsonElement) ?: JsonNull),
-                    name,
-                )
+                val want = case.getValue("reply")
+                assertEquals(want, comparable(reply?.let(Json::parseToJsonElement) ?: JsonNull, want), name)
                 assertEquals(case.getValue("calls").jsonArray.toList(), calls, name)
                 assertEquals(case["report"]?.jsonPrimitive?.int ?: 0, reports, name)
             }
@@ -86,12 +87,22 @@ class BridgeReceiveTest {
         args: JsonArray,
     ) = JsonArray(listOf(JsonPrimitive(method), args))
 
-    // Errors compare by code, except HANDLER_FAILED, which compares the message too.
-    private fun comparable(reply: JsonElement): JsonElement {
+    // Errors compare by code, and by message only when the case gives one.
+    private fun comparable(
+        reply: JsonElement,
+        want: JsonElement,
+    ): JsonElement {
         val obj = reply as? JsonObject ?: return reply
         val error = obj["error"]?.jsonObject ?: return obj
-        val code = error.getValue("code")
-        val kept = if (code.jsonPrimitive.content == "HANDLER_FAILED") error else JsonObject(mapOf("code" to code))
+        val wantError = (want as? JsonObject)?.get("error") as? JsonObject
+        val kept =
+            if (wantError?.containsKey("message") ==
+                true
+            ) {
+                error
+            } else {
+                JsonObject(mapOf("code" to error.getValue("code")))
+            }
         return JsonObject(obj + ("error" to kept))
     }
 }

@@ -111,6 +111,11 @@ is one of:
 | `TIMEOUT`        | No answer within `timeoutMs` (30 seconds by default)                         |
 | `UNAVAILABLE`    | The page isn't running inside an app                                         |
 
+A handler can also fail with its own code. When it throws an error with an uppercase `code` that isn't
+in the table, such as `throw new InlayerError("OUT_OF_STOCK", "Sold out")`, the caller gets that
+`code` and message. Any other code, a lowercase one or one from the table, arrives as
+`HANDLER_FAILED`. The same holds for the app's handlers in every host.
+
 In a plain browser, `bridge.available` is `false`, calls reject at once with
 `UNAVAILABLE`, and `$` calls do nothing.
 

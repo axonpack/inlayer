@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import fixture from "../../../../../spec/fixtures/rpc.json" with { type: "json" };
 import { WEB_ERROR } from "../../consts/protocol.const.js";
+import { InlayerError } from "../../utils/inlayer-error.util.js";
 import { createPeer } from "../peer.service.js";
 
 type Reply = { ok: boolean; error?: { code: string; message?: string } } & Record<string, unknown>;
@@ -25,6 +26,10 @@ describe("receiving (spec/fixtures/rpc.json)", () => {
           calls.push(["fail", args]);
           throw new Error("boom");
         },
+        failWith: (...args: unknown[]) => {
+          calls.push(["failWith", args]);
+          throw new InlayerError(args[0] as string, "boom");
+        },
         log: (...args: unknown[]) => {
           calls.push(["log", args]);
         },
@@ -37,7 +42,7 @@ describe("receiving (spec/fixtures/rpc.json)", () => {
 
     const reply = sent[0] === undefined ? null : (JSON.parse(sent[0]) as Reply);
     const want = test.reply as Reply | null;
-    // Error messages are compared only for HANDLER_FAILED.
+    // Error messages are compared only when the case gives one.
     if (reply?.error && want?.error?.message === undefined) delete reply.error.message;
     expect(reply).toEqual(want);
     expect(sent.length).toBeLessThanOrEqual(1);

@@ -9,7 +9,10 @@ const protocolVersion = 2;
 typedef InlayerHandler = FutureOr<Object?> Function(List<Object?> args);
 
 /// What a call to the page fails with, or what the page got from a failed call. [code] is one of
-/// `UNKNOWN_METHOD`, `FORBIDDEN`, `HANDLER_FAILED`, `VERSION`, `TIMEOUT`, `UNAVAILABLE`.
+/// `UNKNOWN_METHOD`, `FORBIDDEN`, `HANDLER_FAILED`, `VERSION`, `TIMEOUT`, `UNAVAILABLE`, or the
+/// handler's own code. Throw one from a handler (`InlayerBridgeError('OUT_OF_STOCK', 'Sold out')`)
+/// to send an uppercase code that isn't one of those to the page; any other code becomes
+/// `HANDLER_FAILED`.
 class InlayerBridgeError implements Exception {
   const InlayerBridgeError(this.code, this.message);
 
@@ -19,6 +22,19 @@ class InlayerBridgeError implements Exception {
   @override
   String toString() => 'InlayerBridgeError($code): $message';
 }
+
+const _reserved = {
+  'UNKNOWN_METHOD',
+  'FORBIDDEN',
+  'HANDLER_FAILED',
+  'VERSION',
+  'TIMEOUT',
+  'UNAVAILABLE',
+};
+
+/// A handler's own error code passes through when it's uppercase and not reserved (`spec/RPC.md`).
+bool _isAppCode(String code) =>
+    RegExp(r'^[A-Z][A-Z0-9_]*$').hasMatch(code) && !_reserved.contains(code);
 
 /// One call from the page, reported after it ran, for logs and metrics.
 class InlayerBridgeCall {
@@ -213,10 +229,14 @@ class InlayerRpc {
       final value = await handler(args);
       reply({'ok': true, 'value': ?value});
     } catch (error) {
-      fail(
-        'HANDLER_FAILED',
-        error is InlayerBridgeError ? error.message : '$error',
-      );
+      if (error is InlayerBridgeError) {
+        fail(
+          _isAppCode(error.code) ? error.code : 'HANDLER_FAILED',
+          error.message,
+        );
+      } else {
+        fail('HANDLER_FAILED', '$error');
+      }
     }
   }
 

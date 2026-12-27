@@ -33,6 +33,10 @@ void main() {
               calls.add(['fail', args]);
               throw const InlayerBridgeError('HANDLER_FAILED', 'boom');
             },
+            'failWith': (args) {
+              calls.add(['failWith', args]);
+              throw InlayerBridgeError(args.first! as String, 'boom');
+            },
             'log': (args) => calls.add(['log', args]),
           },
         );
@@ -50,7 +54,8 @@ void main() {
         expect(sent, hasLength(1));
         final reply = sent.single as Map<String, Object?>;
         final error = expected['error'] as Map<String, Object?>?;
-        if (error != null && error['code'] != 'HANDLER_FAILED') {
+        // Error messages are compared only when the case gives one.
+        if (error != null && error['message'] == null) {
           expect((reply['error'] as Map)['code'], error['code']);
           expect({...reply}..remove('error'), {...expected}..remove('error'));
         } else {

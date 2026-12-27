@@ -1,5 +1,8 @@
 ## Unreleased
 
+- A handler that throws `InlayerBridgeError` with its own uppercase code, such as
+  `InlayerBridgeError('OUT_OF_STOCK', 'Sold out')`, fails the page's call with that code. Protocol
+  codes and lowercase codes still arrive as `HANDLER_FAILED`.
 - Android: `<input type=file>` opens the system file picker.
 - A renderer crash no longer takes the app down on Android or leaves a blank page on iOS: the view
   reloads the page and `onWebError` reports it.

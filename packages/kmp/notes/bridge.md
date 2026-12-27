@@ -9,6 +9,7 @@ Calls between the page and the app, following `spec/RPC.md`.
 - [x] Calls time out after 30 seconds by default. A call the page already got fails at once with `TIMEOUT` when the page reloads; a queued call goes to the new page
 - [x] Only the main frame on the app origin may call; frames inside the page get `FORBIDDEN`
 - [x] The page's uncaught errors reach `onWebError`
+- [x] A handler's `BridgeException` with its own uppercase code reaches the page with that code; reserved and lowercase codes become `HANDLER_FAILED`
 - [x] Protocol 2: a page on another version is reported through `onWebError` once per page load, and its `ready` and replies are still read
 - [ ] Debug-build warnings from `_inlayer/contract.json`
 

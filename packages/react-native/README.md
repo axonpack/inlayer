@@ -246,6 +246,11 @@ Calls reject with an `InlayerError` whose `code` is one of:
 | `HANDLER_FAILED` | The handler threw. The message is the handler's.                              |
 | `VERSION`        | The page and the app speak different protocol versions.                       |
 
+A handler can fail with its own code: throw an error with an uppercase `code` that isn't in the table,
+for example `throw new InlayerError("OUT_OF_STOCK", "Sold out")` (`InlayerError` comes from
+`@inlayer/web`), and the page's call rejects with that `code` and message. Any other code arrives as
+`HANDLER_FAILED`. Codes the page's handlers throw reach the app's calls the same way.
+
 When the page was built with another protocol version, `onWebError` gets `{ message: "Protocol
 mismatch: the page speaks 1 and the app speaks 2. …" }` once per page load. Upgrade `@inlayer/web`
 and `@inlayer/react-native` together.

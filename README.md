@@ -59,7 +59,7 @@ package together.
 | Fixed origin, route table, `404.html`                      | Yes                | Yes     | Yes |
 | Typed calls both ways, `$` signals, protocol version check | Yes                | Yes     | Yes |
 | Calls lost to a reload fail with `TIMEOUT`                 | Yes                | Yes     | Yes |
-| Error code from a thrown error                             | 1.0                | 1.0     | 1.0 |
+| Error code from a thrown error                             | Yes                | Yes     | Yes |
 | Timeout per method                                         | 1.0                | 1.0     | 1.0 |
 | Go back, with the Android back button and iOS swipe-back   | Yes                | Yes     | Yes |
 | `navigate(path)`                                           | Yes                | 1.0     | Yes |

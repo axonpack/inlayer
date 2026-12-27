@@ -81,8 +81,11 @@ InlayerView(
 | `media`         | `InlayerMediaPolicy`                | Camera and microphone for the page: `deny`, `prompt` (default) or `grant`. See below.                                                               |
 
 Handlers use plain names. The page can call any of them without waiting by adding `$` (`$track`
-runs the `track` handler), and then the return value and any error are dropped. To fail a call with your own message, throw `InlayerBridgeError('HANDLER_FAILED', 'message')`.
-Anything else a handler throws reaches the page as `HANDLER_FAILED` with the error's `toString()`.
+runs the `track` handler), and then the return value and any error are dropped. To fail a call with your own code, throw `InlayerBridgeError('OUT_OF_STOCK', 'Sold out')`: an
+uppercase code that isn't one of the protocol's (`UNKNOWN_METHOD`, `FORBIDDEN`, `HANDLER_FAILED`,
+`VERSION`, `TIMEOUT`, `UNAVAILABLE`) reaches the page as it is, and any other code becomes
+`HANDLER_FAILED` with your message. Anything else a handler throws reaches the page as
+`HANDLER_FAILED` with the error's `toString()`.
 
 In debug builds, when the export has `_inlayer/contract.json`, the view prints a line for each
 method the contract lists that `handlers` lacks, and for each handler the contract doesn't list.
@@ -98,8 +101,8 @@ method the contract lists that `handlers` lacks, and for each handler the contra
 
 Pass plain names to both: `send('showBanner', ['Saved'])` reaches the page's `showBanner` handler.
 Calls fail with an `InlayerBridgeError` whose `code`
-is `UNKNOWN_METHOD`, `HANDLER_FAILED`, `VERSION` or `TIMEOUT` (no answer in 30 seconds), or
-`UNAVAILABLE` when no `InlayerView` uses the controller. When the page reloads, a call it already got
+is `UNKNOWN_METHOD`, `HANDLER_FAILED`, `VERSION` or `TIMEOUT` (no answer in 30 seconds),
+`UNAVAILABLE` when no `InlayerView` uses the controller, or the page handler's own uppercase code. When the page reloads, a call it already got
 fails at once with `TIMEOUT` and the message `The page reloaded`, and a call still waiting for the
 page goes to the new one. When the page was built with another protocol version, `onWebError` gets
 `Protocol mismatch: the page speaks 1 and the app speaks 2. …` once per page load. Upgrade the page's

@@ -95,10 +95,17 @@ protocol and always sent as signals:
 | ---------------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
 | `UNKNOWN_METHOD` | receiver  | No handler for the method. Only own handler names count, so `toString`, `constructor` and `__proto__` are unknown |
 | `FORBIDDEN`      | host      | The call came from another origin or from a frame inside the page                                                 |
-| `HANDLER_FAILED` | receiver  | The handler threw or rejected. `message` is the error's message                                                   |
+| `HANDLER_FAILED` | receiver  | The handler threw or rejected without an app code (see below). `message` is the error's message                   |
 | `VERSION`        | receiver  | `v` isn't a version the receiver speaks (see "Versions")                                                          |
 | `TIMEOUT`        | caller    | No answer in time (30 seconds by default). The call is dropped                                                    |
 | `UNAVAILABLE`    | caller    | The page called the host outside an app (no `__inlayerTransport`). The call fails at once                         |
+
+A handler can fail a call with its own code: when the thrown error has a string `code` that matches
+`^[A-Z][A-Z0-9_]*$` and isn't one of the codes above, the reply carries that code and the error's
+message, for example `{ "code": "OUT_OF_STOCK", "message": "Sold out" }`. Any other code, a reserved
+one or a lowercase one included, becomes `HANDLER_FAILED`. There is no extra data field. The error
+with a code is `InlayerError` in `@inlayer/web` (any thrown object with a string `code` counts),
+`InlayerBridgeError` in Flutter and `BridgeException` in KMP.
 
 The receiver checks in this order: version, origin and frame, method, handler. A failed check on a
 call with an `id` gets an error reply. A failed check on a signal is dropped.
@@ -143,16 +150,17 @@ missing or extra handler a type error. A host without the check ignores the file
 
 ## Fixtures
 
-`fixtures/rpc.json` runs a receiver with three handlers and checks its reply to each message:
+`fixtures/rpc.json` runs a receiver with four handlers and checks its reply to each message:
 
 - `echo(x)` returns `x`
 - `fail()` throws an error with the message `boom`
+- `failWith(code)` throws an error with the code `code` and the message `boom`
 - `log(...args)` records its arguments
 
 Signals (messages with no `id`) run the same handlers and never get a reply. Each case gives the sender (`origin`, `mainFrame`), the message text, the expected reply (or `null`
 for none), the expected handler calls, and `report`, the number of version mismatch reports (0
-when left out). A reply's `error` is compared by `code` only, except for
-`HANDLER_FAILED`, where `message` is compared too. The receiver's app origin is the fixture's
+when left out). A reply's `error` is compared by `code`, and by `message` too
+when the case gives one. The receiver's app origin is the fixture's
 `origin`.
 
 `fixtures/rpc-caller.json` runs a caller through a list of steps and checks what it sent and how each

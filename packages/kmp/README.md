@@ -128,7 +128,8 @@ bridge.send("showBanner", "Saved") // doesn't wait
 ```
 
 - Calls and sends to the page wait until the page's bridge is ready, then go out in order.
-- A call fails with `BridgeException` when the page answers with an error, when no answer arrives within `timeout` (30 seconds by default), or at once when the page reloads after it got the call (`TIMEOUT`, with the message `The page reloaded`). A call still waiting for the page goes to the new one. `code` holds the error code from `spec/RPC.md`, such as `TIMEOUT` or `HANDLER_FAILED`.
+- A call fails with `BridgeException` when the page answers with an error, when no answer arrives within `timeout` (30 seconds by default), or at once when the page reloads after it got the call (`TIMEOUT`, with the message `The page reloaded`). A call still waiting for the page goes to the new one. `code` holds the error code from `spec/RPC.md`, such as `TIMEOUT` or `HANDLER_FAILED`, or the page handler's own uppercase code.
+- A handler fails a call with its own code by throwing `BridgeException("OUT_OF_STOCK", "Sold out")`. An uppercase code that isn't one of the protocol's reaches the page as it is; any other code, and any other exception, becomes `HANDLER_FAILED` with the exception's message.
 - Only the main frame on the app origin may call the app. Other frames and origins get `FORBIDDEN`, and unknown methods get `UNKNOWN_METHOD`.
 - The page's uncaught errors and promise rejections reach `bridge.onWebError`. So does `Protocol mismatch: the page speaks 1 and the app speaks 2. …`, once per page load, when the page was built with another protocol version. Upgrade the page's `@inlayer/web` together with this package.
 - Use the bridge from the main thread.
@@ -205,7 +206,7 @@ Method names match `^[A-Za-z_][A-Za-z0-9_]*$`. `handle`, `call` and `send` throw
 
 ### `BridgeException`
 
-Thrown by `call` and `callJson`. `code` is `TIMEOUT`, `HANDLER_FAILED`, `UNKNOWN_METHOD`, `FORBIDDEN` or `VERSION`, and `message` says what happened.
+Thrown by `call` and `callJson`. `code` is `TIMEOUT`, `HANDLER_FAILED`, `UNKNOWN_METHOD`, `FORBIDDEN`, `VERSION` or the page handler's own uppercase code, and `message` says what happened. Throw one from a handler to send your own code to the page.
 
 ### `RouteRule` and `RouteTarget`
 

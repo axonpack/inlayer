@@ -89,7 +89,7 @@ export function createPeer(options: PeerOptions) {
     const reply = (result: Omit<Message, "v" | "id">) => {
       if (answers) send(JSON.stringify({ v: PROTOCOL, id, ...result }));
     };
-    const fail = (code: ErrorCode, text: string) =>
+    const fail = (code: string, text: string) =>
       reply({ ok: false, error: { code, message: text } });
 
     if (message.v !== PROTOCOL) return fail("VERSION", `Protocol ${message.v} isn't supported`);
@@ -102,7 +102,11 @@ export function createPeer(options: PeerOptions) {
       const value = await handlers[method]!(...args);
       reply(value === undefined ? { ok: true } : { ok: true, value });
     } catch (error) {
-      fail("HANDLER_FAILED", error instanceof Error ? error.message : String(error));
+      const code = (error as { code?: unknown } | null)?.code;
+      fail(
+        isAppCode(code) ? code : "HANDLER_FAILED",
+        error instanceof Error ? error.message : String(error),
+      );
     }
   }
 
@@ -145,6 +149,19 @@ export function createPeer(options: PeerOptions) {
     },
   };
 }
+
+const RESERVED = new Set<unknown>([
+  "UNKNOWN_METHOD",
+  "FORBIDDEN",
+  "HANDLER_FAILED",
+  "VERSION",
+  "TIMEOUT",
+  "UNAVAILABLE",
+] satisfies ErrorCode[]);
+
+/** A handler's own error code passes through when it's uppercase and not reserved (`spec/RPC.md`, "Errors"). */
+const isAppCode = (code: unknown): code is string =>
+  typeof code === "string" && /^[A-Z][A-Z0-9_]*$/.test(code) && !RESERVED.has(code);
 
 /** What each side reports once when the other speaks another protocol version (`spec/RPC.md`, "Versions"). */
 export function mismatchMessage(other: "page" | "app", version: number) {

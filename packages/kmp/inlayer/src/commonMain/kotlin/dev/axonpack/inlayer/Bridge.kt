@@ -27,7 +27,11 @@ public class Args(
     public inline fun <reified T> arg(index: Int): T = Json.decodeFromJsonElement(json.getOrElse(index) { JsonNull })
 }
 
-/** A failed bridge call. [code] is one of the error codes in `spec/RPC.md`, such as `TIMEOUT`. */
+/**
+ * A failed bridge call. [code] is one of the error codes in `spec/RPC.md`, such as `TIMEOUT`, or the
+ * handler's own code. Throw one from a handler (`BridgeException("OUT_OF_STOCK", "Sold out")`) to send
+ * an uppercase code that isn't reserved to the page; any other code becomes `HANDLER_FAILED`.
+ */
 public class BridgeException(
     public val code: String,
     message: String,
@@ -209,7 +213,8 @@ public class Bridge(
                 )
             }
         } catch (e: Exception) {
-            fail("HANDLER_FAILED", e.message ?: e.toString())
+            val code = (e as? BridgeException)?.code?.takeIf { APP_CODE.matches(it) && it !in RESERVED }
+            fail(code ?: "HANDLER_FAILED", e.message ?: e.toString())
         }
     }
 
@@ -278,6 +283,8 @@ public class Bridge(
         const val VERSION = 2
         const val LOAD_MARKER = "__inlayer:load"
         val METHOD = Regex("""^[A-Za-z_][A-Za-z0-9_]*$""")
+        val APP_CODE = Regex("""^[A-Z][A-Z0-9_]*$""")
+        val RESERVED = setOf("UNKNOWN_METHOD", "FORBIDDEN", "HANDLER_FAILED", "VERSION", "TIMEOUT", "UNAVAILABLE")
     }
 }
 

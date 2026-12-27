@@ -10,6 +10,7 @@ Calls between the page and the app, over the protocol in `spec/RPC.md`.
 - [x] Every message carries a protocol version; a mismatch gets `VERSION`
 - [x] Calls time out after 30 seconds by default
 - [x] The page's uncaught errors and rejections reach `onWebError`
+- [x] A handler's error with its own uppercase `code` reaches the caller with that code; reserved and lowercase codes become `HANDLER_FAILED`
 - [x] Messages are JSON; nothing is evaluated as code
 - [x] The app's `injectedJavaScriptBeforeContentLoaded` runs after the bridge script, and messages that aren't the bridge's reach the app's `onMessage`
 - [ ] Warn when the app's handlers don't match `_inlayer/contract.json`
