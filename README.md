@@ -49,9 +49,11 @@ renames a leading `## Unreleased` in `packages/flutter/CHANGELOG.md` to that ver
 `scripts/versions.sh` and fails when any of the four differ. Add Flutter notes under
 `## Unreleased` as changes land.
 
-The Flutter package and the KMP library still publish from tags, by hand. After the Version Packages
-PR is merged, push `inlayer-v<version>` (pub.dev) or `inlayer-kmp-v<version>` (Maven Central). Each workflow waits
-for approval on its `pub.dev` or `maven-central` environment. pub.dev uses OIDC, so it needs no
+The Flutter package and the KMP library still publish by hand. After the Version Packages
+PR is merged, push `inlayer-v<version>` (pub.dev) or `inlayer-kmp-v<version>` (Maven Central), or run
+"Publish Flutter" or "Publish KMP" from the Actions tab on `main`, which publishes the version in
+`pubspec.yaml` or `VERSION_NAME`. Runs from any other branch are skipped. Each workflow runs in
+its `pub.dev` or `maven-central` environment, which accepts only its tag pattern and `main`. pub.dev uses OIDC, so it needs no
 secret. Maven Central takes five `ORG_GRADLE_PROJECT_*` secrets: the Portal token pair and the
 signing key, its id and its password.
 
