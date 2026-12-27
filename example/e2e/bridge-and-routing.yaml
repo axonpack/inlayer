@@ -24,6 +24,16 @@ appId: ${APP_ID}
 - tapOn: "(?i)ok"
 - assertVisible: "Confirmed: yes"
 
+# window.open and a target=_blank link go through the route rules and open in place.
+- tapOn: "Open item 7"
+- assertVisible: "/items/7"
+- tapOn: "Back"
+- assertVisible: "Home"
+- tapOn: "Item 8 in a new window"
+- assertVisible: "/items/8"
+- tapOn: "Back"
+- assertVisible: "Home"
+
 # The app calls the page and sends it a $ signal.
 - tapOn: "Cart"
 - assertVisible: "Cart: 3"

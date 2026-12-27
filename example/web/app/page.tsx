@@ -28,6 +28,11 @@ export default function Home() {
         <li>
           <a href="/native-only/scanner">Native screen</a>
         </li>
+        <li>
+          <a href="/items/8" target="_blank">
+            Item 8 in a new window
+          </a>
+        </li>
       </ul>
     </main>
   );

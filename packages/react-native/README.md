@@ -216,6 +216,8 @@ from `@inlayer/web`.
 - A `native` rule only sees full page loads, so use it for paths the web app doesn't have: a Next
   `Link` to a missing page falls back to a full load, which the rule catches. Frames inside the page
   are never redirected.
+- `window.open()` and links with `target="_blank"` don't open a second web view. The URL goes
+  through these rules like any navigation, so a page of the app opens in place.
 
 ### Errors
 

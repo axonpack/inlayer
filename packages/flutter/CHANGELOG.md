@@ -5,6 +5,8 @@
   reloads the page and `onWebError` reports it.
 - iOS: `alert()`, `confirm()` and `prompt()` show native alerts instead of doing nothing.
 - Debug builds make the page inspectable: Safari's Web Inspector (iOS 16.4+) and Chrome DevTools.
+- iOS: `window.open()` goes through the routing rules, like `target="_blank"` links already did,
+  instead of doing nothing.
 
 ## 0.4.1
 

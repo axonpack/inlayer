@@ -107,6 +107,23 @@ final class InlayerPlatformView: NSObject, FlutterPlatformView, WKNavigationDele
     }
   }
 
+  /// `window.open` (React Native's `createWebViewWithConfiguration` in `InlayerWebViewImpl.m`): no second
+  /// web view opens. The URL goes through the route rules like a navigation, and `web` opens it in place.
+  func webView(
+    _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction,
+    windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    guard let url = action.request.url else { return nil }
+    channel.invokeMethod("decide", arguments: url.absoluteString) { [weak webView] target in
+      switch target as? String {
+      case "web": webView?.load(action.request)
+      case "external": UIApplication.shared.open(url)
+      default: break
+      }
+    }
+    return nil
+  }
+
   /// Like `webViewWebContentProcessDidTerminate` in React Native's `InlayerWebViewImpl.m`, plus the reload (D11).
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     let url = webView.url?.absoluteString ?? ""

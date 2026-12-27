@@ -34,7 +34,7 @@ public actual fun InlayerView(
     val delegate = remember { NavigationDelegate(rules, onNativeRoute, bridge) }
     delegate.rules = rules
     delegate.onNativeRoute = onNativeRoute
-    val uiDelegate = remember { UiDelegate(media) }
+    val uiDelegate = remember { UiDelegate(media, delegate) }
     uiDelegate.policy = media
     val webView =
         remember {

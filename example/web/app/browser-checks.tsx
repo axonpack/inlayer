@@ -11,6 +11,7 @@ export function BrowserChecks() {
         Confirm
       </button>
       {confirmed && <p>Confirmed: {confirmed}</p>}
+      <button onClick={() => window.open("/items/7")}>Open item 7</button>
     </section>
   );
 }

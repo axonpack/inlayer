@@ -70,6 +70,8 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
   return (
     <WebView
       allowsBackForwardNavigationGestures
+      // One window on Android, so window.open and target=_blank load here, through the route rules.
+      setSupportMultipleWindows={false}
       {...props}
       ref={webView}
       source={{ uri: initialUri }}

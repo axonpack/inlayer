@@ -14,12 +14,15 @@ import platform.UIKit.UITextField
 import platform.UIKit.UIViewController
 import platform.WebKit.WKFrameInfo
 import platform.WebKit.WKMediaCaptureType
+import platform.WebKit.WKNavigationAction
 import platform.WebKit.WKPermissionDecision
 import platform.WebKit.WKPermissionDecision.WKPermissionDecisionDeny
 import platform.WebKit.WKPermissionDecision.WKPermissionDecisionGrant
 import platform.WebKit.WKSecurityOrigin
 import platform.WebKit.WKUIDelegateProtocol
 import platform.WebKit.WKWebView
+import platform.WebKit.WKWebViewConfiguration
+import platform.WebKit.WKWindowFeatures
 import platform.darwin.NSObject
 
 /**
@@ -28,6 +31,7 @@ import platform.darwin.NSObject
  */
 internal class UiDelegate(
     var policy: MediaPolicy,
+    private val navigation: NavigationDelegate,
 ) : NSObject(),
     WKUIDelegateProtocol {
     override fun webView(
@@ -48,6 +52,17 @@ internal class UiDelegate(
         val from = "${origin.protocol}://${origin.host}$port"
         val granted = grantsMedia(policy, from, initiatedByFrame.isMainFrame(), needed, ::held, IOS_ORIGIN)
         decisionHandler(if (granted) WKPermissionDecisionGrant else WKPermissionDecisionDeny)
+    }
+
+    // window.open, like createWebViewWithConfiguration in React Native's InlayerWebViewImpl.m: no second web view.
+    override fun webView(
+        webView: WKWebView,
+        createWebViewWithConfiguration: WKWebViewConfiguration,
+        forNavigationAction: WKNavigationAction,
+        windowFeatures: WKWindowFeatures,
+    ): WKWebView? {
+        navigation.open(webView, forNavigationAction.request)
+        return null
     }
 
     // alert, confirm and prompt, like the panels in React Native's InlayerWebViewImpl.m.
