@@ -5,6 +5,8 @@ it on a fixed origin with no local server, every route resolves from the build's
 (including `[id]`, `[...slug]` and `[[...opt]]`), and the page and the app call each other through
 one typed contract.
 
+Docs: [axonpack.dev/docs/inlayer/react-native](https://axonpack.dev/docs/inlayer/react-native/)
+
 Set up the web app with [`@inlayer/web`](https://github.com/axonpack/inlayer/tree/main/packages/web). Its README covers installing it, the build config for
 Next.js and Vite, and calling the app from the page. This package is the host: the view, the bridge's
 app side and the config plugin.

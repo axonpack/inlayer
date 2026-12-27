@@ -2,6 +2,8 @@
 
 Shows a web app's static build inside a Compose Multiplatform app on Android and iOS, and connects the page and the app with typed calls both ways.
 
+Docs: [axonpack.dev/docs/inlayer/kmp](https://axonpack.dev/docs/inlayer/kmp/)
+
 The build is served from a fixed in-app origin, with no local server:
 
 | Platform | Origin                      | Served by                                             |

@@ -83,7 +83,7 @@ mavenPublishing {
         name = "Inlayer"
         description = "Runs a web app's static build inside a Kotlin Multiplatform app, with a typed bridge to native code."
         inceptionYear = "2026"
-        url = "https://github.com/axonpack/inlayer/"
+        url = "https://axonpack.dev/docs/inlayer/kmp/"
         licenses {
             license {
                 name = "MIT License"

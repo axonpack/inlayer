@@ -5,6 +5,8 @@ native app. The app serves the files from a fixed origin inside the app, with no
 resolves every route from the build's own output, and gives the page typed calls to native code and
 back.
 
+Docs: [axonpack.dev/docs/inlayer](https://axonpack.dev/docs/inlayer/)
+
 | Folder                  | What it holds                                                                                     |
 | ----------------------- | ------------------------------------------------------------------------------------------------- |
 | `spec/`                 | The rules every platform follows (serving, the bridge protocol, the web build) and their fixtures |

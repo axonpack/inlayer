@@ -1,3 +1,7 @@
+## Unreleased
+
+- pub.dev links to the docs at https://axonpack.dev/docs/inlayer/ (`homepage` and `documentation`).
+
 ## 0.4.0
 
 - Security: a path that climbs out of `inlayer-www` once percent-decoded (a `..` segment such as

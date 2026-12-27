@@ -4,6 +4,8 @@ The web side of inlayer. Your web app imports it to call the native app it runs 
 app's calls, and to build a static export the app can bundle. The same code runs in a plain browser,
 where the bridge reports that it isn't available.
 
+Docs: [axonpack.dev/docs/inlayer/web](https://axonpack.dev/docs/inlayer/web/)
+
 It has no dependencies. The native side is a host package such as `@inlayer/react-native`.
 
 ## Install
