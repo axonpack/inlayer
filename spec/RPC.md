@@ -24,7 +24,7 @@ code in a message.
   ```
 
   `@inlayer/web` sends with `__inlayerTransport.postMessage(JSON.stringify(message))`. When it's missing,
-  the page isn't running inside an app, `available` is false, and calls fail with `UNAVAILABLE`. On
+  the page isn't running inside an app, `bridge.available` is false, and calls fail with `UNAVAILABLE`. On
   Android the object comes from the system web view's message listener, so it may be enumerable.
 
 - **Host to page.** The host runs this in the main frame, and only while the main frame's URL has the
