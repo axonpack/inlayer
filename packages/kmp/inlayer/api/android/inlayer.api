@@ -32,6 +32,7 @@ public final class dev/axonpack/inlayer/InlayerState {
 	public final fun getInitialPath ()Ljava/lang/String;
 	public final fun goBack ()Z
 	public final fun navigate (Ljava/lang/String;)V
+	public final fun reload ()V
 }
 
 public final class dev/axonpack/inlayer/InlayerStateKt {
@@ -39,7 +40,7 @@ public final class dev/axonpack/inlayer/InlayerStateKt {
 }
 
 public final class dev/axonpack/inlayer/InlayerView_androidKt {
-	public static final fun InlayerView (Ldev/axonpack/inlayer/InlayerState;Ldev/axonpack/inlayer/Bridge;Landroidx/compose/ui/Modifier;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ldev/axonpack/inlayer/MediaPolicy;Landroidx/compose/runtime/Composer;II)V
+	public static final fun InlayerView (Ldev/axonpack/inlayer/InlayerState;Ldev/axonpack/inlayer/Bridge;Landroidx/compose/ui/Modifier;Ljava/util/List;Lkotlin/jvm/functions/Function1;Ldev/axonpack/inlayer/MediaPolicy;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/axonpack/inlayer/MediaPolicy : java/lang/Enum {

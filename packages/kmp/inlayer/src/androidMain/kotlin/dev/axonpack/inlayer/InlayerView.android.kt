@@ -16,6 +16,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.launch
 
@@ -36,6 +38,7 @@ public actual fun InlayerView(
     rules: List<RouteRule>,
     onNativeRoute: (path: String) -> Unit,
     media: MediaPolicy,
+    devServerUrl: String?,
 ) {
     val scope = rememberCoroutineScope()
     val currentRules by rememberUpdatedState(rules)
@@ -56,17 +59,37 @@ public actual fun InlayerView(
             picking?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(it.resultCode, it.data))
             picking = null
         }
-    val origin = InlayerRequestInterceptor.ORIGIN
+    val app = LocalContext.current
+    val debuggable = app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+    val origin = remember { pageOrigin(devServerUrl, debuggable, InlayerRequestInterceptor.ORIGIN) }
     // A dead renderer takes its WebView with it, so a crash swaps in a new one on the same path (D11).
     var generation by remember { mutableStateOf(0) }
     var openPath by remember { mutableStateOf(state.initialPath) }
+
+    if (debuggable) {
+        LaunchedEffect(Unit) {
+            val contract =
+                runCatching {
+                    app.assets
+                        .open(
+                            "${InlayerFiles.WEB_DIR}/$CONTRACT_PATH",
+                        ).bufferedReader()
+                        .use { it.readText() }
+                }
+            contract.getOrNull()?.let {
+                contractWarnings(it, bridge.handlerNames).forEach { line ->
+                    Log.w("inlayer", line)
+                }
+            }
+        }
+    }
 
     key(generation) {
         AndroidView(
             modifier = modifier,
             factory = { context ->
                 // Chrome DevTools can inspect it in debuggable builds, as in React Native (InlayerWebViewManager.kt).
-                if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                if (debuggable) {
                     WebView.setWebContentsDebuggingEnabled(true)
                     bridge.onNoReady = { Log.w("inlayer", Bridge.NO_READY_MESSAGE) }
                 }
@@ -164,6 +187,7 @@ public actual fun InlayerView(
                     bridge.transport = transport::send
                     state.bridge = bridge
                     state.goBackHandler = { canGoBack().also { if (it) goBack() } }
+                    state.reloadHandler = ::reload
                     loadUrl(origin + openPath)
                 }
             },

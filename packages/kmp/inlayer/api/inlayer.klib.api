@@ -75,6 +75,7 @@ final class dev.axonpack.inlayer/InlayerState { // dev.axonpack.inlayer/InlayerS
 
     final fun goBack(): kotlin/Boolean // dev.axonpack.inlayer/InlayerState.goBack|goBack(){}[0]
     final fun navigate(kotlin/String) // dev.axonpack.inlayer/InlayerState.navigate|navigate(kotlin.String){}[0]
+    final fun reload() // dev.axonpack.inlayer/InlayerState.reload|reload(){}[0]
 }
 
 final class dev.axonpack.inlayer/RouteRule { // dev.axonpack.inlayer/RouteRule|null[0]
@@ -93,7 +94,7 @@ final val dev.axonpack.inlayer/dev_axonpack_inlayer_InlayerState$stableprop // d
 final val dev.axonpack.inlayer/dev_axonpack_inlayer_RouteRule$stableprop // dev.axonpack.inlayer/dev_axonpack_inlayer_RouteRule$stableprop|#static{}dev_axonpack_inlayer_RouteRule$stableprop[0]
 final val dev.axonpack.inlayer/dev_axonpack_inlayer_RouteTable_Route$stableprop // dev.axonpack.inlayer/dev_axonpack_inlayer_RouteTable_Route$stableprop|#static{}dev_axonpack_inlayer_RouteTable_Route$stableprop[0]
 
-final fun dev.axonpack.inlayer/InlayerView(dev.axonpack.inlayer/InlayerState, dev.axonpack.inlayer/Bridge, androidx.compose.ui/Modifier?, kotlin.collections/List<dev.axonpack.inlayer/RouteRule>?, kotlin/Function1<kotlin/String, kotlin/Unit>?, dev.axonpack.inlayer/MediaPolicy?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.axonpack.inlayer/InlayerView|InlayerView(dev.axonpack.inlayer.InlayerState;dev.axonpack.inlayer.Bridge;androidx.compose.ui.Modifier?;kotlin.collections.List<dev.axonpack.inlayer.RouteRule>?;kotlin.Function1<kotlin.String,kotlin.Unit>?;dev.axonpack.inlayer.MediaPolicy?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.axonpack.inlayer/InlayerView(dev.axonpack.inlayer/InlayerState, dev.axonpack.inlayer/Bridge, androidx.compose.ui/Modifier?, kotlin.collections/List<dev.axonpack.inlayer/RouteRule>?, kotlin/Function1<kotlin/String, kotlin/Unit>?, dev.axonpack.inlayer/MediaPolicy?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.axonpack.inlayer/InlayerView|InlayerView(dev.axonpack.inlayer.InlayerState;dev.axonpack.inlayer.Bridge;androidx.compose.ui.Modifier?;kotlin.collections.List<dev.axonpack.inlayer.RouteRule>?;kotlin.Function1<kotlin.String,kotlin.Unit>?;dev.axonpack.inlayer.MediaPolicy?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.axonpack.inlayer/dev_axonpack_inlayer_Args$stableprop_getter(): kotlin/Int // dev.axonpack.inlayer/dev_axonpack_inlayer_Args$stableprop_getter|dev_axonpack_inlayer_Args$stableprop_getter(){}[0]
 final fun dev.axonpack.inlayer/dev_axonpack_inlayer_Bridge$stableprop_getter(): kotlin/Int // dev.axonpack.inlayer/dev_axonpack_inlayer_Bridge$stableprop_getter|dev_axonpack_inlayer_Bridge$stableprop_getter(){}[0]
 final fun dev.axonpack.inlayer/dev_axonpack_inlayer_BridgeException$stableprop_getter(): kotlin/Int // dev.axonpack.inlayer/dev_axonpack_inlayer_BridgeException$stableprop_getter|dev_axonpack_inlayer_BridgeException$stableprop_getter(){}[0]

@@ -153,8 +153,8 @@ check both on every message. The page accepts messages only through the `__inlay
 ```
 
 `native` lists the methods the host implements and `web` the ones the page implements. The check is
-optional and debug-only, and compares names, not types. Flutter runs it: in debug builds it compares
-its handlers with the list and warns about missing and extra names. Release builds don't read the
+optional and debug-only, and compares names, not types. Flutter and KMP run it: in debug builds they compare
+their handlers with the list and warn about missing and extra names. Release builds don't read the
 file. `@inlayer/web` and React Native don't run it, because the TypeScript contract already makes a
 missing or extra handler a type error. A host without the check ignores the file.
 

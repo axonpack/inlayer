@@ -68,6 +68,9 @@ public class Bridge(
     internal var transport: ((String) -> Unit)? = null
     internal var origin: String = ""
 
+    /** The registered method names, for the view's debug `contract.json` check. */
+    internal val handlerNames: Set<String> get() = handlers.keys
+
     /** Set by the view in debug builds: runs in [scope] when a page sends no `ready` within 10 s of loading. */
     internal var onNoReady: (() -> Unit)? = null
     internal var scope: CoroutineScope? = null

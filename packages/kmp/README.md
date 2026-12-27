@@ -94,7 +94,9 @@ fun WebScreen() {
 - Android back walks the page's history while there is any, and the iOS swipe-back gesture is on.
 - On iOS the page is visible to VoiceOver and to UI test tools.
 - `media` decides what the page may do with the camera and microphone (see below).
-- `state.navigate("/items/7")` moves the page with the web app's own router. `state.goBack()` goes back in the page's history and returns false when there's nothing to go back to.
+- `state.navigate("/items/7")` moves the page with the web app's own router. `state.goBack()` goes back in the page's history and returns false when there's nothing to go back to. `state.reload()` reloads the page.
+- In debug builds, `devServerUrl = "http://10.0.2.2:3000"` loads the page from a dev server instead of the bundle, and the dev server's origin becomes the app origin for the bridge and the route rules. Release builds ignore it. The dev server isn't the bundled origin, so the page's camera and microphone requests are refused. Android needs cleartext traffic allowed for an `http` dev server in the debug build.
+- In debug builds, when the bundle has `_inlayer/contract.json`, the view logs a line for each method the contract's `native` list has that `bridge` doesn't handle, and for each handler the contract doesn't list (Logcat tag `inlayer` on Android, the console on iOS). Register handlers before the view first shows.
 
 ## Camera and microphone
 
@@ -165,10 +167,11 @@ fun InlayerView(
     rules: List<RouteRule> = emptyList(),
     onNativeRoute: (path: String) -> Unit = {},
     media: MediaPolicy = MediaPolicy.Prompt,
+    devServerUrl: String? = null,
 )
 ```
 
-Shows the bundled `inlayer-www` folder from the app origin, opening at `state.initialPath`, with `bridge` connected to the page. `media` answers the page's camera and microphone requests (see [Camera and microphone](#camera-and-microphone)).
+Shows the bundled `inlayer-www` folder from the app origin, opening at `state.initialPath`, with `bridge` connected to the page. `media` answers the page's camera and microphone requests (see [Camera and microphone](#camera-and-microphone)). In debug builds (a debuggable app on Android, a debug binary on iOS), `devServerUrl` loads the page from that dev server's origin instead; release builds ignore it.
 
 ### `MediaPolicy`
 
@@ -182,6 +185,7 @@ Shows the bundled `inlayer-www` folder from the app origin, opening at `state.in
 | `initialPath: String`                     | The path the view opens at                                                |
 | `navigate(path: String)`                  | Sends the page to `path` with its own router, once the page is ready      |
 | `goBack(): Boolean`                       | Goes back in the page's history; false when there's nothing to go back to |
+| `reload()`                                | Reloads the page                                                          |
 
 ### `Bridge`
 

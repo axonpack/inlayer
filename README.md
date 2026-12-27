@@ -63,9 +63,9 @@ package together.
 | Timeout per method                                         | Yes                | Yes     | Yes |
 | Go back, with the Android back button and iOS swipe-back   | Yes                | Yes     | Yes |
 | `navigate(path)`                                           | Yes                | Yes     | Yes |
-| Reload                                                     | Yes                | Yes     | 1.0 |
-| Dev server URL in debug builds                             | Yes                | Yes     | 1.0 |
-| Debug check of handler names against `contract.json`       | No, types cover it | Yes     | 1.0 |
+| Reload                                                     | Yes                | Yes     | Yes |
+| Dev server URL in debug builds                             | Yes                | Yes     | Yes |
+| Debug check of handler names against `contract.json`       | No, types cover it | Yes     | Yes |
 | Reload after the renderer stops, reported to `onWebError`  | Yes                | Yes     | Yes |
 | `window.open` and `target="_blank"` follow the route rules | Yes                | Yes     | Yes |
 | Camera and microphone policy (`deny`, `prompt`, `grant`)   | Yes                | Yes     | Yes |

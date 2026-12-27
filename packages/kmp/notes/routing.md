@@ -9,6 +9,8 @@ Serving the bundled web app and deciding where each navigation goes.
 - [x] A path with a `..` segment, a NUL or a backslash, once percent-decoded, gets `404.html` with status 404
 - [x] Route rules send main-frame navigations to the web view, a native screen or the system browser
 - [x] Android back walks the page's history; the iOS swipe-back gesture is on
+- [x] `state.reload()` reloads the page
+- [x] `devServerUrl` loads a dev server in debug builds, and its origin becomes the app origin
 - [x] The library declares `INTERNET` on Android
 - [ ] Deep links into a running view (`state.navigate` covers it from app code)
 

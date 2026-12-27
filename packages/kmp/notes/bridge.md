@@ -13,7 +13,7 @@ Calls between the page and the app, following `spec/RPC.md`.
 - [x] Debuggable builds log a hint when a page sends no `ready` within 10 seconds of loading
 - [x] A handler's `BridgeException` with its own uppercase code reaches the page with that code; reserved and lowercase codes become `HANDLER_FAILED`
 - [x] Protocol 2: a page on another version is reported through `onWebError` once per page load, and its `ready` and replies are still read
-- [ ] Debug-build warnings from `_inlayer/contract.json`
+- [x] Debug-build warnings from `_inlayer/contract.json` (names only, a port of Flutter's `contract.dart`)
 
 ## How it's built
 

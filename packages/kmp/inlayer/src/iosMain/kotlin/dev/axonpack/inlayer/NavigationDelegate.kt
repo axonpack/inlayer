@@ -13,6 +13,7 @@ import platform.WebKit.WKNavigationActionPolicy.WKNavigationActionPolicyCancel a
 
 /** Applies the route rules to main-frame navigations, and reloads the page when its renderer dies. */
 internal class NavigationDelegate(
+    val origin: String,
     var rules: List<RouteRule>,
     var onNativeRoute: (String) -> Unit,
     private val bridge: Bridge,
@@ -47,7 +48,7 @@ internal class NavigationDelegate(
 
     /** Applies the rules to a top-level [url]. Returns true when it should load in the web view. */
     private fun route(url: NSURL): Boolean {
-        val (target, path) = routeTarget(url.absoluteString ?: "", IOS_ORIGIN, rules)
+        val (target, path) = routeTarget(url.absoluteString ?: "", origin, rules)
         when (target) {
             RouteTarget.Web -> return true
             RouteTarget.Native -> onNativeRoute(path)
