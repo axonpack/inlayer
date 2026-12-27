@@ -112,6 +112,10 @@ is one of:
 In a plain browser, `bridge.available` is `false`, calls reject at once with
 `UNAVAILABLE`, and `$` calls do nothing.
 
+Use the same inlayer version for `@inlayer/web` and the app's inlayer package. When the app speaks
+another protocol version, the page logs `Protocol mismatch: …` with `console.error` once per load,
+and its calls to the app fail with `VERSION`.
+
 ## Build for the app
 
 An inlayer build is any build with `INLAYER=1` in the environment. `inlayer build` sets it for you.

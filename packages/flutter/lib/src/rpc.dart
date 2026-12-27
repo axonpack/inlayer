@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 /// The bridge protocol version (`spec/RPC.md`).
-const protocolVersion = 1;
+const protocolVersion = 2;
 
 /// A native function the page can call. [args] are the JSON values the page passed; the result must
 /// be a JSON value too.
@@ -63,6 +63,7 @@ class InlayerRpc {
   final Duration timeout;
 
   bool _ready = false;
+  bool _reported = false;
   final _queue = <(String?, String)>[];
   final _pending = <String, Completer<Object?>>{};
   var _nextId = 0;
@@ -74,6 +75,7 @@ class InlayerRpc {
   /// is ready.
   void pageStarted() {
     _ready = false;
+    _reported = false;
     final queued = {for (final (id, _) in _queue) id};
     final sent = _pending.keys.where((id) => !queued.contains(id)).toList();
     for (final id in sent) {
@@ -136,9 +138,21 @@ class InlayerRpc {
     }
     if (message is! Map<String, Object?> || message['v'] is! num) return;
     final allowed = from == origin && mainFrame;
+    if (allowed && message['v'] != protocolVersion && !_reported) {
+      _reported = true;
+      onWebError?.call(
+        InlayerWebError(
+          'Protocol mismatch: the page speaks ${message['v']} and the app speaks '
+          '$protocolVersion. Use the same inlayer version for @inlayer/web and the '
+          'app\'s inlayer package.',
+        ),
+      );
+    }
 
+    // Ready and replies are read whatever their version, so a call to an older or newer page
+    // comes back as VERSION instead of timing out.
     if (message['ready'] == true) {
-      if (!allowed || message['v'] != protocolVersion) return;
+      if (!allowed) return;
       _ready = true;
       for (final (_, text) in _queue) {
         send(text);

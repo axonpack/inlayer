@@ -44,9 +44,11 @@ class BridgeCallTest {
                 val name = case.getValue("name").jsonPrimitive.content
                 val out = mutableListOf<JsonObject>()
                 val ids = mutableListOf<String>()
+                var reports = 0
                 val host =
                     Bridge(timeout = timeoutMs.milliseconds).also {
                         it.origin = fixtureOrigin
+                        it.onWebError = { _, _ -> reports++ }
                         it.transport = { text ->
                             val message = Json.parseToJsonElement(text).jsonObject
                             message["id"]?.jsonPrimitive?.content?.let { id -> if (id !in ids) ids += id }
@@ -105,6 +107,7 @@ class BridgeCallTest {
                         )
                     }
                 assertEquals(case.getValue("settled").jsonArray.toList(), settled, name)
+                assertEquals(case["report"]?.jsonPrimitive?.int ?: 0, reports, name)
                 calls.forEach { it.cancel() }
             }
         }
@@ -112,7 +115,7 @@ class BridgeCallTest {
     @Test
     fun loadMarkerFromAnotherFrameIsIgnored() =
         runTest {
-            page("""{"v":1,"ready":true}""")
+            page("""{"v":2,"ready":true}""")
             bridge.receive("__inlayer:load", origin, mainFrame = false)
             bridge.receive("__inlayer:load", "https://example.com", mainFrame = true)
             bridge.send("ping")
@@ -124,8 +127,8 @@ class BridgeCallTest {
         runTest {
             bridge.handle("add") { arg<Int>(0) + arg<Int>(1) }
             assertEquals(
-                """{"v":1,"id":"1","ok":true,"value":5}""",
-                page("""{"v":1,"id":"1","method":"add","args":[2,3]}"""),
+                """{"v":2,"id":"1","ok":true,"value":5}""",
+                page("""{"v":2,"id":"1","method":"add","args":[2,3]}"""),
             )
         }
 

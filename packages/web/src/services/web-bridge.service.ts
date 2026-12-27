@@ -1,7 +1,7 @@
 import { EVENT, NAVIGATE, PROTOCOL, TRANSPORT, WEB_ERROR } from "../consts/protocol.const.js";
 import type { AnyContract, Caller, Handlers } from "../types/contract.type.js";
 import { InlayerError } from "../utils/inlayer-error.util.js";
-import { callerProxy, createPeer } from "./peer.service.js";
+import { callerProxy, createPeer, mismatchMessage } from "./peer.service.js";
 import type { Peer } from "./peer.service.js";
 
 type Transport = { postMessage(text: string): void };
@@ -42,7 +42,13 @@ function navigate(path: unknown) {
 }
 
 function install(host: Transport, timeoutMs?: number): Peer {
-  const created = createPeer({ handlers: {}, send: (text) => host.postMessage(text), timeoutMs });
+  const created = createPeer({
+    handlers: {},
+    send: (text) => host.postMessage(text),
+    timeoutMs,
+    // An older host can't read anything the page sends, so tell the developer here.
+    onMismatch: (version) => console.error(mismatchMessage("app", version)),
+  });
   window.addEventListener(EVENT, (event) => {
     const { data } = event as MessageEvent;
     if (typeof data === "string") created.receive(data).catch(() => {});

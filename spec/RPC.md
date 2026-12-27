@@ -4,7 +4,7 @@ How a page running in the app calls the host (the native app around it), and how
 page. Every host (React Native, Flutter, Kotlin Multiplatform) and the web package `@inlayer/web`
 follow this file and run `fixtures/rpc.json` and `fixtures/rpc-caller.json`.
 
-Protocol version: `1`.
+Protocol version: `2`.
 
 ## Transport (internal)
 
@@ -43,16 +43,32 @@ loads a dev server uses the dev server's origin instead.
 
 | Kind   | Shape                                                                          | Sent by         |
 | ------ | ------------------------------------------------------------------------------ | --------------- |
-| Call   | `{ "v": 1, "id": "7", "method": "getUser", "args": ["1"] }`                    | either side     |
-| Signal | `{ "v": 1, "method": "track", "args": [{ "name": "open" }] }`                  | either side     |
-| Result | `{ "v": 1, "id": "7", "ok": true, "value": { "name": "Ada" } }`                | the side called |
-| Error  | `{ "v": 1, "id": "7", "ok": false, "error": { "code": "…", "message": "…" } }` | the side called |
-| Ready  | `{ "v": 1, "ready": true }`                                                    | page            |
+| Call   | `{ "v": 2, "id": "7", "method": "getUser", "args": ["1"] }`                    | either side     |
+| Signal | `{ "v": 2, "method": "track", "args": [{ "name": "open" }] }`                  | either side     |
+| Result | `{ "v": 2, "id": "7", "ok": true, "value": { "name": "Ada" } }`                | the side called |
+| Error  | `{ "v": 2, "id": "7", "ok": false, "error": { "code": "…", "message": "…" } }` | the side called |
+| Ready  | `{ "v": 2, "ready": true }`                                                    | page            |
 
 - `v` is the protocol version. `id` is a string the caller picks, unique among its open calls.
 - `args` is a JSON array. A missing `args` means `[]`. A `value` of `undefined` is left out.
 - A message that isn't a JSON object, or has no number `v`, or a `method` that isn't a string, or
   `args` that isn't an array, is ignored without a reply.
+
+## Versions
+
+- Version 2 has the same messages as inlayer 0.3.0, which still sent `v` 1. A later change that an
+  older peer would misread raises `v`.
+- From an allowed sender, `ready` and replies (`ok`) are read whatever their `v`. So a queued call
+  still reaches an older page and comes back as `VERSION` instead of timing out.
+- A call with another `v` gets a `VERSION` reply. A signal with another `v` is dropped.
+- The first message from an allowed sender with another `v` is reported, once per document. The
+  host reports it through its web-error callback (`onWebError` in React Native and Flutter,
+  `bridge.onWebError` in KMP) with the message `Protocol mismatch: the page speaks <n> and the app
+  speaks 2. Use the same inlayer version for @inlayer/web and the app's inlayer package.` The page
+  calls `console.error` once per load with the same text the other way round (`the app speaks <n>
+  and the page speaks 2`), since an older host can't read what the page sends.
+- Known limit: the 0.3.0 Flutter and KMP hosts ignore a `ready` with `v` 2, so their calls to a
+  newer page time out. The page's calls to them still get `VERSION`.
 
 ## Calls and signals
 
@@ -79,7 +95,7 @@ protocol and always sent as signals:
 | `UNKNOWN_METHOD` | receiver  | No handler for the method. Only own handler names count, so `toString`, `constructor` and `__proto__` are unknown |
 | `FORBIDDEN`      | host      | The call came from another origin or from a frame inside the page                                                 |
 | `HANDLER_FAILED` | receiver  | The handler threw or rejected. `message` is the error's message                                                   |
-| `VERSION`        | receiver  | `v` isn't a version the receiver speaks                                                                           |
+| `VERSION`        | receiver  | `v` isn't a version the receiver speaks (see "Versions")                                                          |
 | `TIMEOUT`        | caller    | No answer in time (30 seconds by default). The call is dropped                                                    |
 | `UNAVAILABLE`    | caller    | The page called the host outside an app (no `__inlayerTransport`). The call fails at once                         |
 
@@ -131,7 +147,8 @@ Release builds don't read it.
 - `log(...args)` records its arguments
 
 Signals (messages with no `id`) run the same handlers and never get a reply. Each case gives the sender (`origin`, `mainFrame`), the message text, the expected reply (or `null`
-for none) and the expected handler calls. A reply's `error` is compared by `code` only, except for
+for none), the expected handler calls, and `report`, the number of version mismatch reports (0
+when left out). A reply's `error` is compared by `code` only, except for
 `HANDLER_FAILED`, where `message` is compared too. The receiver's app origin is the fixture's
 `origin`.
 
@@ -151,4 +168,5 @@ loader sets the caller's timeout to the fixture's `timeoutMs`, and a host's app 
 `sent` lists the messages the caller sent, in order. The loader picks no id format: it replaces each
 `id` with `#n`, where `n` counts the distinct ids in the order they were first sent. `settled` has
 one entry per call, in call order: `null` while the call is open, `{ "value": … }` when it resolved
-(a missing `value` is `null`), and `{ "code": … }` when it failed.
+(a missing `value` is `null`), and `{ "code": … }` when it failed. `report` is the number of
+version mismatch reports (0 when left out).

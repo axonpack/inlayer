@@ -13,7 +13,14 @@ type Step = {
   advance?: number;
   load?: boolean;
 };
-type Case = { name: string; host?: boolean; steps: Step[]; sent: unknown[]; settled: unknown[] };
+type Case = {
+  name: string;
+  host?: boolean;
+  steps: Step[];
+  sent: unknown[];
+  settled: unknown[];
+  report?: number;
+};
 
 const cases = fixture.cases as Case[];
 
@@ -28,7 +35,9 @@ describe.each([
   it.each(list)("$name", async (test) => {
     const sent: Record<string, unknown>[] = [];
     const ids: string[] = [];
+    const reports: number[] = [];
     const peer = createPeer({
+      onMismatch: (version) => reports.push(version),
       handlers: {},
       timeoutMs: fixture.timeoutMs,
       waitForReady: host,
@@ -63,5 +72,6 @@ describe.each([
     );
     expect(withMarkers).toEqual(test.sent);
     expect(settled).toEqual(test.settled);
+    expect(reports).toHaveLength(test.report ?? 0);
   });
 });

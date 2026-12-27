@@ -11,8 +11,10 @@ describe("receiving (spec/fixtures/rpc.json)", () => {
     const sent: string[] = [];
     const calls: unknown[] = [];
     const webErrors: string[] = [];
+    const reports: number[] = [];
     const peer = createPeer({
       origin: fixture.origin,
+      onMismatch: (version) => reports.push(version),
       send: (text) => sent.push(text),
       handlers: {
         echo: (...args: unknown[]) => {
@@ -41,6 +43,7 @@ describe("receiving (spec/fixtures/rpc.json)", () => {
     expect(sent.length).toBeLessThanOrEqual(1);
     expect(calls).toEqual(test.calls);
     expect(webErrors).toEqual("webErrors" in test ? test.webErrors : []);
+    expect(reports).toHaveLength((test as { report?: number }).report ?? 0);
   });
 });
 
@@ -54,8 +57,8 @@ describe("calling", () => {
   it("resolves with the value from the reply", async () => {
     const { peer, last } = pair();
     const result = (peer.caller as any).getUser("1");
-    expect(last()).toEqual({ v: 1, id: "1", method: "getUser", args: ["1"] });
-    await peer.receive(JSON.stringify({ v: 1, id: "1", ok: true, value: { name: "Ada" } }));
+    expect(last()).toEqual({ v: 2, id: "1", method: "getUser", args: ["1"] });
+    await peer.receive(JSON.stringify({ v: 2, id: "1", ok: true, value: { name: "Ada" } }));
     await expect(result).resolves.toEqual({ name: "Ada" });
   });
 
@@ -64,7 +67,7 @@ describe("calling", () => {
     const result = (peer.caller as any).getUser("1");
     await peer.receive(
       JSON.stringify({
-        v: 1,
+        v: 2,
         id: last().id,
         ok: false,
         error: { code: "FORBIDDEN", message: "no" },
@@ -80,7 +83,7 @@ describe("calling", () => {
   it("sends the $ twin of any method as a signal: the plain name, no id, and nothing back", () => {
     const { peer, last } = pair();
     expect((peer.caller as any).$getUser("1")).toBeUndefined();
-    expect(last()).toEqual({ v: 1, method: "getUser", args: ["1"] });
+    expect(last()).toEqual({ v: 2, method: "getUser", args: ["1"] });
   });
 
   it("holds the host's messages until the page is ready, and again after a new page starts", async () => {
@@ -89,12 +92,12 @@ describe("calling", () => {
     host.signal("a", []);
     host.signal("b", []);
     expect(send).not.toHaveBeenCalled();
-    await host.receive(JSON.stringify({ v: 1, ready: true }));
+    await host.receive(JSON.stringify({ v: 2, ready: true }));
     expect(send.mock.calls.map(([text]) => JSON.parse(text).method)).toEqual(["a", "b"]);
     host.reset();
     host.signal("c", []);
     expect(send).toHaveBeenCalledTimes(2);
-    await host.receive(JSON.stringify({ v: 1, ready: true }));
+    await host.receive(JSON.stringify({ v: 2, ready: true }));
     expect(send).toHaveBeenCalledTimes(3);
   });
 });

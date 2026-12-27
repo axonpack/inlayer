@@ -14,6 +14,8 @@ export type PeerOptions = {
   waitForReady?: boolean;
   /** Host only: the app origin. Calls from another origin or a frame inside the page are refused. */
   origin?: string;
+  /** Called with the other side's protocol version the first time it differs from ours, and again after `reset`. */
+  onMismatch?: (version: number) => void;
 };
 
 export type Peer = ReturnType<typeof createPeer>;
@@ -27,6 +29,7 @@ export function createPeer(options: PeerOptions) {
   let handlers = options.handlers;
   let queue: string[] | null = options.waitForReady ? [] : null;
   let lastId = 0;
+  let reported = false;
   const pending = new Map<
     string,
     { resolve: (value: unknown) => void; reject: (error: unknown) => void; sent: boolean }
@@ -69,6 +72,13 @@ export function createPeer(options: PeerOptions) {
     }
     if (typeof message !== "object" || message === null || Array.isArray(message)) return;
     if (typeof message.v !== "number") return;
+    const allowed =
+      options.origin === undefined || !from || (from.mainFrame && from.origin === options.origin);
+    if (message.v !== PROTOCOL && allowed && !reported) {
+      reported = true;
+      options.onMismatch?.(message.v);
+    }
+    // Read whatever their version, so a call to an older or newer peer comes back as VERSION.
     if (message.ready === true) return flush();
     if (typeof message.ok === "boolean") return settle(message);
 
@@ -83,12 +93,8 @@ export function createPeer(options: PeerOptions) {
       reply({ ok: false, error: { code, message: text } });
 
     if (message.v !== PROTOCOL) return fail("VERSION", `Protocol ${message.v} isn't supported`);
-    if (
-      options.origin !== undefined &&
-      from &&
-      (!from.mainFrame || from.origin !== options.origin)
-    ) {
-      return fail("FORBIDDEN", `${method} isn't allowed from ${from.origin}`);
+    if (!allowed) {
+      return fail("FORBIDDEN", `${method} isn't allowed from ${from?.origin}`);
     }
     // Own keys only, so `toString` and `__proto__` don't count as methods.
     if (!Object.hasOwn(handlers, method)) return fail("UNKNOWN_METHOD", `No handler for ${method}`);
@@ -133,10 +139,17 @@ export function createPeer(options: PeerOptions) {
     reset: () => {
       if (!options.waitForReady) return;
       queue ??= [];
+      reported = false;
       for (const call of pending.values())
         if (call.sent) call.reject(new InlayerError("TIMEOUT", "The page reloaded"));
     },
   };
+}
+
+/** What each side reports once when the other speaks another protocol version (`spec/RPC.md`, "Versions"). */
+export function mismatchMessage(other: "page" | "app", version: number) {
+  const self = other === "page" ? "app" : "page";
+  return `Protocol mismatch: the ${other} speaks ${version} and the ${self} speaks ${PROTOCOL}. Use the same inlayer version for @inlayer/web and the app's inlayer package.`;
 }
 
 /** Calls the other side: `name(...)` calls and returns a promise, `$name(...)` sends a signal. */

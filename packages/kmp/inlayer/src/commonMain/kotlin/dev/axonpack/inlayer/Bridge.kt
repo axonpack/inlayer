@@ -46,6 +46,7 @@ public class Bridge(
     private val pending = mutableMapOf<String, CompletableDeferred<JsonElement?>>()
     private val queue = mutableListOf<Pair<String?, String>>() // (call id, text)
     private var ready = false
+    private var reported = false
     private var nextId = 0
 
     /** The page's uncaught errors and rejections: `message` and `stack`. */
@@ -130,6 +131,7 @@ public class Bridge(
      */
     internal fun pageStarted() {
         ready = false
+        reported = false
         val queued = queue.mapNotNull { it.first }.toSet()
         pending.filterKeys { it !in queued }.values.forEach {
             it.completeExceptionally(BridgeException("TIMEOUT", "The page reloaded"))
@@ -154,10 +156,21 @@ public class Bridge(
         val version = (message["v"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull ?: return null
         val allowed = mainFrame && senderOrigin == origin
         val id = (message["id"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (allowed && version != VERSION.toDouble() && !reported) {
+            reported = true
+            val theirs = message.getValue("v").jsonPrimitive.content
+            onWebError?.invoke(
+                "Protocol mismatch: the page speaks $theirs and the app speaks $VERSION. " +
+                    "Use the same inlayer version for @inlayer/web and the app's inlayer package.",
+                null,
+            )
+        }
 
+        // Ready and replies are read whatever their version, so a call to an older or newer page
+        // comes back as VERSION instead of timing out.
         val methodField = message["method"]
         if (methodField == null) {
-            if (!allowed || version != VERSION.toDouble()) return null
+            if (!allowed) return null
             if (message["ready"] == JsonPrimitive(true)) markReady() else id?.let { settle(it, message) }
             return null
         }
@@ -262,7 +275,7 @@ public class Bridge(
     }
 
     internal companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val LOAD_MARKER = "__inlayer:load"
         val METHOD = Regex("""^[A-Za-z_][A-Za-z0-9_]*$""")
     }

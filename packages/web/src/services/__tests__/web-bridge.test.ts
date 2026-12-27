@@ -30,36 +30,46 @@ describe("inside an app", () => {
 
   it("is available and tells the host it's ready", () => {
     expect(bridge.available).toBe(true);
-    expect(JSON.parse(posted[0]!)).toEqual({ v: 1, ready: true });
+    expect(JSON.parse(posted[0]!)).toEqual({ v: 2, ready: true });
   });
 
   it("calls the app and gets the reply", async () => {
     const user = bridge.native.getUser("1");
-    expect(last()).toEqual({ v: 1, id: "1", method: "getUser", args: ["1"] });
-    fromHost({ v: 1, id: "1", ok: true, value: { name: "Ada" } });
+    expect(last()).toEqual({ v: 2, id: "1", method: "getUser", args: ["1"] });
+    fromHost({ v: 2, id: "1", ok: true, value: { name: "Ada" } });
     await expect(user).resolves.toEqual({ name: "Ada" });
   });
 
   it("sends $ calls as signals with the plain name and no id", () => {
     expect(bridge.native.$track("open")).toBeUndefined();
-    expect(last()).toEqual({ v: 1, method: "track", args: ["open"] });
+    expect(last()).toEqual({ v: 2, method: "track", args: ["open"] });
     bridge.native.$getUser("2");
-    expect(last()).toEqual({ v: 1, method: "getUser", args: ["2"] });
+    expect(last()).toEqual({ v: 2, method: "getUser", args: ["2"] });
   });
 
   it("answers the app's calls and runs its signals", async () => {
-    fromHost({ v: 1, id: "h1", method: "cartCount", args: [] });
+    fromHost({ v: 2, id: "h1", method: "cartCount", args: [] });
     await tick();
-    expect(last()).toEqual({ v: 1, id: "h1", ok: true, value: 3 });
-    fromHost({ v: 1, method: "refresh", args: [] });
+    expect(last()).toEqual({ v: 2, id: "h1", ok: true, value: 3 });
+    fromHost({ v: 2, method: "refresh", args: [] });
     await tick();
     expect(refresh).toHaveBeenCalledOnce();
-    expect(last()).toEqual({ v: 1, id: "h1", ok: true, value: 3 });
+    expect(last()).toEqual({ v: 2, id: "h1", ok: true, value: 3 });
   });
 
   it("navigates when the app asks", async () => {
-    fromHost({ v: 1, method: "inlayer:navigate", args: ["/items/9"] });
+    fromHost({ v: 2, method: "inlayer:navigate", args: ["/items/9"] });
     await tick();
     expect(assign).toHaveBeenCalledWith("/items/9");
+  });
+
+  it("logs a host on another protocol version once", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    fromHost({ v: 1, method: "refresh", args: [] });
+    fromHost({ v: 1, method: "refresh", args: [] });
+    await tick();
+    expect(error).toHaveBeenCalledOnce();
+    expect(error.mock.calls[0]![0]).toContain("the app speaks 1 and the page speaks 2");
+    error.mockRestore();
   });
 });

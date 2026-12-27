@@ -8,7 +8,7 @@ type Bridge = {
 };
 
 const origin = "inlayer://localhost";
-const ready = JSON.stringify({ v: 1, ready: true });
+const ready = JSON.stringify({ v: 2, ready: true });
 
 function setup() {
   const track = vi.fn();
@@ -26,16 +26,16 @@ describe("the app's side of the bridge", () => {
   it("answers the page's calls and runs its signals", async () => {
     const { link, sent, track, onWebError } = setup();
     await link.receive(
-      JSON.stringify({ v: 1, id: "1", method: "getUser", args: ["7"] }),
+      JSON.stringify({ v: 2, id: "1", method: "getUser", args: ["7"] }),
       `${origin}/items/1`,
     );
-    expect(sent).toEqual([{ v: 1, id: "1", ok: true, value: "user 7" }]);
-    await link.receive(JSON.stringify({ v: 1, method: "track", args: ["open"] }), `${origin}/`);
+    expect(sent).toEqual([{ v: 2, id: "1", ok: true, value: "user 7" }]);
+    await link.receive(JSON.stringify({ v: 2, method: "track", args: ["open"] }), `${origin}/`);
     expect(track).toHaveBeenCalledWith("open");
-    await link.receive(JSON.stringify({ v: 1, method: "getUser", args: ["8"] }), `${origin}/`);
+    await link.receive(JSON.stringify({ v: 2, method: "getUser", args: ["8"] }), `${origin}/`);
     const report = { message: "boom", stack: "at x" };
     await link.receive(
-      JSON.stringify({ v: 1, method: "inlayer:error", args: [report] }),
+      JSON.stringify({ v: 2, method: "inlayer:error", args: [report] }),
       `${origin}/`,
     );
     expect(onWebError).toHaveBeenCalledWith(report);
@@ -45,11 +45,11 @@ describe("the app's side of the bridge", () => {
   it("refuses calls from another origin", async () => {
     const { link, sent } = setup();
     await link.receive(
-      JSON.stringify({ v: 1, id: "1", method: "getUser", args: ["7"] }),
+      JSON.stringify({ v: 2, id: "1", method: "getUser", args: ["7"] }),
       "https://example.com/",
     );
     expect(sent).toEqual([
-      { v: 1, id: "1", ok: false, error: { code: "FORBIDDEN", message: expect.any(String) } },
+      { v: 2, id: "1", ok: false, error: { code: "FORBIDDEN", message: expect.any(String) } },
     ]);
   });
 
@@ -61,11 +61,11 @@ describe("the app's side of the bridge", () => {
     expect(sent).toEqual([]);
     await link.receive(ready, `${origin}/`);
     expect(sent).toEqual([
-      { v: 1, id: "1", method: "cartCount", args: [] },
-      { v: 1, method: "showBanner", args: ["hi"] },
-      { v: 1, method: "inlayer:navigate", args: ["/items/2"] },
+      { v: 2, id: "1", method: "cartCount", args: [] },
+      { v: 2, method: "showBanner", args: ["hi"] },
+      { v: 2, method: "inlayer:navigate", args: ["/items/2"] },
     ]);
-    await link.receive(JSON.stringify({ v: 1, id: "1", ok: true, value: 3 }), `${origin}/`);
+    await link.receive(JSON.stringify({ v: 2, id: "1", ok: true, value: 3 }), `${origin}/`);
     await expect(count).resolves.toBe(3);
 
     link.reset();
@@ -73,5 +73,19 @@ describe("the app's side of the bridge", () => {
     expect(sent).toHaveLength(3);
     await link.receive(ready, `${origin}/`);
     expect(sent).toHaveLength(4);
+  });
+
+  it("reports a page on another protocol version once per page load", async () => {
+    const { link, onWebError } = setup();
+    const old = JSON.stringify({ v: 1, ready: true });
+    await link.receive(old, `${origin}/`);
+    await link.receive(old, `${origin}/`);
+    expect(onWebError).toHaveBeenCalledTimes(1);
+    expect(onWebError).toHaveBeenCalledWith({
+      message: expect.stringContaining("the page speaks 1 and the app speaks 2"),
+    });
+    link.reset();
+    await link.receive(old, `${origin}/`);
+    expect(onWebError).toHaveBeenCalledTimes(2);
   });
 });

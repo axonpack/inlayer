@@ -144,11 +144,11 @@ new page.
 
 ### `createBridge(options)`
 
-| Option       | Type                            | What it does                                                       |
-| ------------ | ------------------------------- | ------------------------------------------------------------------ |
-| `native`     | the contract's `native` methods | What the page can call. Arguments and results must be JSON values. |
-| `timeoutMs`  | `number`                        | How long a call to the page waits before `TIMEOUT`. Default 30000. |
-| `onWebError` | `({ message, stack? }) => void` | Called with errors the page didn't catch.                          |
+| Option       | Type                            | What it does                                                                                                    |
+| ------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `native`     | the contract's `native` methods | What the page can call. Arguments and results must be JSON values.                                              |
+| `timeoutMs`  | `number`                        | How long a call to the page waits before `TIMEOUT`. Default 30000.                                              |
+| `onWebError` | `({ message, stack? }) => void` | Called with errors the page didn't catch, and once per page load when the page speaks another protocol version. |
 
 It returns `{ web }`, whose methods call the page's handlers and whose `$` twins send to them
 without waiting. Create a bridge once, outside render
@@ -225,6 +225,10 @@ Calls reject with an `InlayerError` whose `code` is one of:
 | `TIMEOUT`        | No reply within `timeoutMs`, or the page reloaded before it replied.          |
 | `HANDLER_FAILED` | The handler threw. The message is the handler's.                              |
 | `VERSION`        | The page and the app speak different protocol versions.                       |
+
+When the page was built with another protocol version, `onWebError` gets `{ message: "Protocol
+mismatch: the page speaks 1 and the app speaks 2. …" }` once per page load. Upgrade `@inlayer/web`
+and `@inlayer/react-native` together.
 
 ## CORS
 

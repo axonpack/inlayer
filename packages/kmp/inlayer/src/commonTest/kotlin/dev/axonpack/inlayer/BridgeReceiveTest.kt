@@ -8,11 +8,13 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Runs the receiver against `spec/fixtures/rpc.json`. */
 class BridgeReceiveTest {
@@ -22,7 +24,12 @@ class BridgeReceiveTest {
             val fixture = Json.parseToJsonElement(specFixtures.getValue("rpc.json")).jsonObject
             for (case in fixture.getValue("cases").jsonArray.map { it.jsonObject }) {
                 val calls = mutableListOf<JsonElement>()
-                val bridge = Bridge().apply { origin = fixture.getValue("origin").jsonPrimitive.content }
+                var reports = 0
+                val bridge =
+                    Bridge().apply {
+                        origin = fixture.getValue("origin").jsonPrimitive.content
+                        onWebError = { message, _ -> if (message.startsWith("Protocol mismatch")) reports++ }
+                    }
                 bridge.handleJson("echo") {
                     calls.add(call("echo", it))
                     it.getOrNull(0)
@@ -50,7 +57,28 @@ class BridgeReceiveTest {
                     name,
                 )
                 assertEquals(case.getValue("calls").jsonArray.toList(), calls, name)
+                assertEquals(case["report"]?.jsonPrimitive?.int ?: 0, reports, name)
             }
+        }
+
+    @Test
+    fun reportsAnotherVersionOncePerLoad() =
+        runTest {
+            val reports = mutableListOf<String>()
+            val bridge =
+                Bridge().apply {
+                    origin = "https://inlayer.localhost"
+                    onWebError = { message, _ -> reports += message }
+                }
+
+            suspend fun page(text: String) = bridge.receive(text, bridge.origin, mainFrame = true)
+            page("""{"v":1,"ready":true}""")
+            page("""{"v":1,"ready":true}""")
+            assertEquals(1, reports.size)
+            assertTrue("the page speaks 1 and the app speaks 2" in reports.single())
+            page(Bridge.LOAD_MARKER)
+            page("""{"v":1,"ready":true}""")
+            assertEquals(2, reports.size)
         }
 
     private fun call(

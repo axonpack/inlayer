@@ -1,4 +1,4 @@
-import { createPeer, NAVIGATE, WEB_ERROR } from "@inlayer/web/host";
+import { createPeer, mismatchMessage, NAVIGATE, WEB_ERROR } from "@inlayer/web/host";
 import type { AnyContract, Caller, Handlers, Peer } from "@inlayer/web/host";
 
 export type BridgeOptions<C extends AnyContract> = {
@@ -42,6 +42,7 @@ export function createBridge<C extends AnyContract>(options: BridgeOptions<C>): 
     send: (text) => target.send?.(text),
     timeoutMs: options.timeoutMs,
     waitForReady: true,
+    onMismatch: (version) => options.onWebError?.({ message: mismatchMessage("page", version) }),
   });
   const bridge = { web: peer.caller as unknown as Caller<C["web"]> };
   wiring.set(bridge, { peer, target });

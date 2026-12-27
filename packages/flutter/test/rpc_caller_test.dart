@@ -18,8 +18,10 @@ void main() {
           final sent = <Map<String, Object?>>[];
           final ids = <String>[];
           final settled = <Object?>[];
+          var reports = 0;
           final rpc = InlayerRpc(
             origin: origin,
+            onWebError: (_) => reports++,
             timeout: Duration(milliseconds: fixture['timeoutMs'] as int),
             send: (text) {
               final message = jsonDecode(text) as Map<String, Object?>;
@@ -68,6 +70,7 @@ void main() {
             c['sent'],
           );
           expect(settled, c['settled']);
+          expect(reports, c['report'] as int? ?? 0);
         });
       });
     }
