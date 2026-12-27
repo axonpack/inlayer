@@ -45,7 +45,7 @@ class InlayerController {
     return state._rpc.call(method, args);
   }
 
-  /// Sends [method] to the page without waiting (a `$` signal): its result and errors are dropped.
+  /// Sends [method] to the page as a signal, without waiting: its result and errors are dropped.
   /// Like calls, it waits for the page to load. Does nothing when no [InlayerView] uses this controller.
   void send(String method, [List<Object?> args = const []]) =>
       _state?._rpc.signal(method, args);
@@ -74,8 +74,8 @@ class InlayerView extends StatefulWidget {
   /// Path to open, for example `/items/123`. Changing it later navigates the page in place.
   final String path;
 
-  /// Functions the page can call, by plain name. The page can also send any of them as a `$` signal
-  /// (`$track` runs `track`), which drops the result.
+  /// Functions the page can call, by plain name. The page can also send any of them as a signal
+  /// (`bridge.native.$track()` runs `track`), which drops the result.
   final Map<String, InlayerHandler> handlers;
 
   /// Rules for paths the web app doesn't own. Off-origin URLs default to `external`.

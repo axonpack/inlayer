@@ -23,19 +23,19 @@ function setup() {
 }
 
 describe("the app's side of the bridge", () => {
-  it("answers the page's calls and runs its $ calls with the plain handler", async () => {
+  it("answers the page's calls and runs its signals", async () => {
     const { link, sent, track, onWebError } = setup();
     await link.receive(
       JSON.stringify({ v: 1, id: "1", method: "getUser", args: ["7"] }),
       `${origin}/items/1`,
     );
     expect(sent).toEqual([{ v: 1, id: "1", ok: true, value: "user 7" }]);
-    await link.receive(JSON.stringify({ v: 1, method: "$track", args: ["open"] }), `${origin}/`);
+    await link.receive(JSON.stringify({ v: 1, method: "track", args: ["open"] }), `${origin}/`);
     expect(track).toHaveBeenCalledWith("open");
-    await link.receive(JSON.stringify({ v: 1, method: "$getUser", args: ["8"] }), `${origin}/`);
+    await link.receive(JSON.stringify({ v: 1, method: "getUser", args: ["8"] }), `${origin}/`);
     const report = { message: "boom", stack: "at x" };
     await link.receive(
-      JSON.stringify({ v: 1, method: "$inlayer:error", args: [report] }),
+      JSON.stringify({ v: 1, method: "inlayer:error", args: [report] }),
       `${origin}/`,
     );
     expect(onWebError).toHaveBeenCalledWith(report);
@@ -62,8 +62,8 @@ describe("the app's side of the bridge", () => {
     await link.receive(ready, `${origin}/`);
     expect(sent).toEqual([
       { v: 1, id: "1", method: "cartCount", args: [] },
-      { v: 1, method: "$showBanner", args: ["hi"] },
-      { v: 1, method: "$inlayer:navigate", args: ["/items/2"] },
+      { v: 1, method: "showBanner", args: ["hi"] },
+      { v: 1, method: "inlayer:navigate", args: ["/items/2"] },
     ]);
     await link.receive(JSON.stringify({ v: 1, id: "1", ok: true, value: 3 }), `${origin}/`);
     await expect(count).resolves.toBe(3);

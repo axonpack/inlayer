@@ -3,8 +3,8 @@
 Calls between the page and the app, following `spec/RPC.md`.
 
 - [x] The page calls methods registered with `handle`; arguments decode with kotlinx.serialization
-- [x] The app calls the page with `call` (suspends) and sends any page method without waiting with `send` (a `$name` signal)
-- [x] A `$name` signal from the page runs the `name` handler and drops its result; handler names never start with `$`
+- [x] The app calls the page with `call` (suspends) and sends any page method without waiting with `send` (a signal, with no id)
+- [x] A signal from the page (`$track` on the page side) runs the `track` handler and drops its result; handler names never start with `$`
 - [x] Calls and signals to the page wait for the page's `ready`, then go out in order
 - [x] Calls time out after 30 seconds by default, and fail with `TIMEOUT` when the page reloads first
 - [x] Only the main frame on the app origin may call; frames inside the page get `FORBIDDEN`

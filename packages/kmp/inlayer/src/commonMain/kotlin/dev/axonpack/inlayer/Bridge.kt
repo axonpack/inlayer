@@ -35,8 +35,8 @@ public class BridgeException(
 
 /**
  * The app's side of the bridge protocol (`spec/RPC.md`). Register the methods the page may call with
- * [handle], call the page's methods with [call], and send any of them without waiting with [send] (a `$`
- * signal). A `$name` signal from the page runs the `name` handler and drops its result.
+ * [handle], call the page's methods with [call], and send any of them without waiting with [send] (a
+ * signal, with no id). A signal from the page runs its handler and drops the result.
  * Arguments and results go through kotlinx.serialization. Use it from the main thread.
  */
 public class Bridge(
@@ -105,13 +105,13 @@ public class Bridge(
         b: B,
     ): R = decodeValue(callJson(method, listOf(Json.encodeToJsonElement(a), Json.encodeToJsonElement(b))))
 
-    /** Sends the page's [method] without waiting, as a `$method` signal. It waits in a queue until the page is ready. */
+    /** Sends the page's [method] without waiting, as a signal. It waits in a queue until the page is ready. */
     public fun sendJson(
         method: String,
         args: List<JsonElement> = emptyList(),
     ) {
         require(METHOD.matches(method)) { "$method isn't a valid method name" }
-        post(message(null, "\$$method", args))
+        post(message(null, method, args))
     }
 
     public fun send(method: String): Unit = sendJson(method)
@@ -122,7 +122,7 @@ public class Bridge(
     ): Unit = sendJson(method, listOf(Json.encodeToJsonElement(a)))
 
     /** Reserved host-to-page signal: client-side navigation to [path]. */
-    internal fun navigate(path: String) = post(message(null, "\$inlayer:navigate", listOf(JsonPrimitive(path))))
+    internal fun navigate(path: String) = post(message(null, "inlayer:navigate", listOf(JsonPrimitive(path))))
 
     /** The main frame started loading a new document: hold messages until it's ready again. */
     internal fun pageStarted() {
@@ -155,18 +155,13 @@ public class Bridge(
             if (message["ready"] == JsonPrimitive(true)) markReady() else id?.let { settle(it, message) }
             return null
         }
-        val wireMethod = (methodField as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        val method = (methodField as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
         val args = message["args"].let { if (it == null) JsonArray(emptyList()) else it as? JsonArray } ?: return null
-
-        // `$name` is a signal for the handler `name`, and never gets an answer.
-        val isSignal = wireMethod.startsWith("$")
-        val method = if (isSignal) wireMethod.substring(1) else wireMethod
-        val replyId = id?.takeUnless { isSignal }
 
         fun fail(
             code: String,
             text: String,
-        ) = replyId?.let { reply(it, error(code, text)) }
+        ) = id?.let { reply(it, error(code, text)) }
 
         if (version !=
             VERSION.toDouble()
@@ -185,7 +180,7 @@ public class Bridge(
         val handler = handlers[method] ?: return fail("UNKNOWN_METHOD", "No native method named $method")
         return try {
             val value = handler(args)
-            replyId?.let {
+            id?.let {
                 reply(
                     it,
                     buildJsonObject {

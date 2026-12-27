@@ -72,7 +72,7 @@ void main() {
       final result = rpc.call('cartCount', [1]);
       expect(sent, isEmpty);
       await fromPage({'v': 1, 'ready': true});
-      expect(sent.map((m) => m['method']), [r'$inlayer:navigate', 'cartCount']);
+      expect(sent.map((m) => m['method']), ['inlayer:navigate', 'cartCount']);
       expect(sent[0].containsKey('id'), isFalse);
       await fromPage({'v': 1, 'id': sent[1]['id'], 'ok': true, 'value': 3});
       expect(await result, 3);
@@ -118,12 +118,12 @@ void main() {
       },
     );
 
-    test('signal sends \$name with no id', () async {
+    test('signal sends the plain name with no id', () async {
       await fromPage({'v': 1, 'ready': true});
       rpc.signal('refresh', [1]);
       expect(sent.single, {
         'v': 1,
-        'method': r'$refresh',
+        'method': 'refresh',
         'args': [1],
       });
     });
@@ -133,7 +133,7 @@ void main() {
       rpc.onWebError = (e) => got = e;
       await fromPage({
         'v': 1,
-        'method': r'$inlayer:error',
+        'method': 'inlayer:error',
         'args': [
           {'message': 'boom', 'stack': 'at x'},
         ],

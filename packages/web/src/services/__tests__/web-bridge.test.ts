@@ -41,25 +41,25 @@ describe("inside an app", () => {
     await expect(user).resolves.toEqual({ name: "Ada" });
   });
 
-  it("sends $ calls without waiting", () => {
+  it("sends $ calls as signals with the plain name and no id", () => {
     expect(bridge.native.$track("open")).toBeUndefined();
-    expect(last()).toEqual({ v: 1, method: "$track", args: ["open"] });
+    expect(last()).toEqual({ v: 1, method: "track", args: ["open"] });
     bridge.native.$getUser("2");
-    expect(last()).toEqual({ v: 1, method: "$getUser", args: ["2"] });
+    expect(last()).toEqual({ v: 1, method: "getUser", args: ["2"] });
   });
 
-  it("answers the app's calls and runs its $ calls with the plain handler", async () => {
+  it("answers the app's calls and runs its signals", async () => {
     fromHost({ v: 1, id: "h1", method: "cartCount", args: [] });
     await tick();
     expect(last()).toEqual({ v: 1, id: "h1", ok: true, value: 3 });
-    fromHost({ v: 1, method: "$refresh", args: [] });
+    fromHost({ v: 1, method: "refresh", args: [] });
     await tick();
     expect(refresh).toHaveBeenCalledOnce();
     expect(last()).toEqual({ v: 1, id: "h1", ok: true, value: 3 });
   });
 
   it("navigates when the app asks", async () => {
-    fromHost({ v: 1, method: "$inlayer:navigate", args: ["/items/9"] });
+    fromHost({ v: 1, method: "inlayer:navigate", args: ["/items/9"] });
     await tick();
     expect(assign).toHaveBeenCalledWith("/items/9");
   });

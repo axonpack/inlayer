@@ -39,7 +39,7 @@ class InlayerWebError {
   final String? stack;
 }
 
-/// The host side of the bridge protocol: ids, `$` signals, the ready queue, timeouts and the checks
+/// The host side of the bridge protocol: ids, signals, the ready queue, timeouts and the checks
 /// on every message from the page. It moves text only; the platform view carries it.
 class InlayerRpc {
   InlayerRpc({
@@ -96,9 +96,9 @@ class InlayerRpc {
     return completer.future.whenComplete(timer.cancel);
   }
 
-  /// Sends [method] to the page as a signal (`\$method`): no id, no answer, nothing to wait for.
+  /// Sends [method] to the page as a signal: no id, no answer, nothing to wait for.
   void signal(String method, [List<Object?> args = const []]) =>
-      _post(null, {'v': protocolVersion, 'method': '\$$method', 'args': args});
+      _post(null, {'v': protocolVersion, 'method': method, 'args': args});
 
   void _post(String? id, Map<String, Object?> message) {
     final text = jsonEncode(message);
@@ -143,10 +143,8 @@ class InlayerRpc {
     }
     final args = message['args'] ?? const <Object?>[];
     if (method is! String || args is! List<Object?>) return;
-    // `$name` is a signal for the handler `name`, and never gets an answer.
-    final isSignal = method.startsWith(r'$');
-    final name = isSignal ? method.substring(1) : method;
-    final isCall = id is String && !isSignal;
+    // A message without an id is a signal, and never gets an answer.
+    final isCall = id is String;
 
     final started = DateTime.now();
     void reply(Map<String, Object?> result) {
@@ -169,7 +167,7 @@ class InlayerRpc {
       );
     }
     if (!allowed) return fail('FORBIDDEN', '$from may not call native methods');
-    if (name == 'inlayer:error') {
+    if (method == 'inlayer:error') {
       final error = args.firstOrNull;
       if (error is Map && error['message'] is String) {
         onWebError?.call(
@@ -181,9 +179,9 @@ class InlayerRpc {
       }
       return;
     }
-    final handler = handlers[name];
+    final handler = handlers[method];
     if (handler == null) {
-      return fail('UNKNOWN_METHOD', 'No native method named $name');
+      return fail('UNKNOWN_METHOD', 'No native method named $method');
     }
     try {
       final value = await handler(args);
