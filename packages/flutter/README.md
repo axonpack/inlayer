@@ -175,6 +175,9 @@ What the web view does on its own, the same as in the React Native host:
   own.
 - In debug builds the page can be inspected: Safari's Web Inspector on iOS 16.4+, and Chrome
   DevTools (`chrome://inspect`) on Android. Release builds can't be inspected.
+- On Android the page can't load `file://` or `content://` URLs (`allowFileAccess` and
+  `allowContentAccess` are off). Every file it needs comes from the app origin, and files picked
+  from a file input still reach it.
 - `window.open()` and links with `target="_blank"` don't open a second web view. The URL goes
   through the routing rules like any navigation: a page of the app opens in place, and other origins
   open in the system browser.

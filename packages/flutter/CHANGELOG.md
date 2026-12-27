@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Android: the page can't load `content://` URLs (`allowContentAccess` is off, as `file://`
+  already was). Files picked from a file input still reach the page.
 - Android: a file input that takes images or videos offers the camera next to the file picker, and
   opens it straight away with `capture`.
 - `InlayerController.navigate(path)` moves the page with the web app's own router, as on React

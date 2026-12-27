@@ -156,8 +156,10 @@ private class InlayerPlatformView(
     container.addView(webView)
     webView.settings.javaScriptEnabled = true
     webView.settings.domStorageEnabled = true
-    // Everything is served from the app's origin; the page never needs file:// (on before API 30).
+    // Everything is served from the app's origin; the page never needs file:// (on before API 30) or
+    // content:// URLs. Files picked from a file input still reach the page, as in React Native.
     webView.settings.allowFileAccess = false
+    webView.settings.allowContentAccess = false
     bridge = InlayerBridge(webView, origin, onLoad = { channel.invokeMethod("pageStarted", null) }) { text, sender ->
       channel.invokeMethod("message", mapOf("text" to text, "origin" to sender.origin, "mainFrame" to sender.isMainFrame))
     }
