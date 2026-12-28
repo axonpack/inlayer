@@ -28,6 +28,7 @@ export default function VideoPage() {
         ref={video}
         src="/clip.mp4"
         muted
+        loop
         playsInline
         width={160}
         onTimeUpdate={() =>
@@ -47,7 +48,11 @@ export default function VideoPage() {
       </button>
       <button
         onClick={() => {
-          video.current!.currentTime = 1;
+          const el = video.current!;
+          note(
+            `seek from ${el.currentTime.toFixed(1)} ready ${el.readyState} seekable ${el.seekable.length}`,
+          );
+          el.currentTime = 1;
         }}
       >
         Seek video
