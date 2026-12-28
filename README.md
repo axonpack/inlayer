@@ -114,8 +114,7 @@ used. The native tests are `xcrun swift test` in `native/ios` and `./gradlew tes
 The Maestro flows in `example/e2e` run against every host's example app. `scripts/e2e.sh build
 <rn|flutter|kmp> <android|ios>` builds one (after `example/web` is built) and prints its path, and
 `scripts/e2e.sh test <host> <os> <path>` installs it on the running emulator or simulator and runs
-the flows. `.github/workflows/e2e.yml` does both for all six combinations every night, and can be
-started by hand from the Actions tab.
+the flows. They run locally, on a device or simulator you start; CI runs only the unit tests.
 
 ## Releasing
 
@@ -145,7 +144,7 @@ signing key, its id and its password.
 Before tagging a release:
 
 - [ ] `scripts/versions.sh` passes and the changelogs name every change a user can see.
-- [ ] `ci.yml`, `ios.yml` and a manual run of `e2e.yml` on the release commit are green.
+- [ ] `ci.yml` and `ios.yml` on the release commit are green.
 - [ ] Swipe-back, by hand on an iOS simulator or device in each example app (React Native, Flutter,
       KMP). Maestro can't start WebKit's gesture. Open a second page, swipe from the left edge, and
       check that the page goes back one entry.
