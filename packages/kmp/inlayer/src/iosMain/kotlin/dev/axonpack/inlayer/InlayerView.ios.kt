@@ -54,8 +54,6 @@ public actual fun InlayerView(
             val configuration =
                 WKWebViewConfiguration().apply {
                     setURLSchemeHandler(SchemeHandler(), IOS_SCHEME)
-                    // Without it iOS opens a page's video in the full-screen player.
-                    allowsInlineMediaPlayback = true
                     transport.install(userContentController)
                 }
             webView = WKWebView(CGRectZero.readValue(), configuration)

@@ -46,8 +46,6 @@ final class InlayerPlatformView: NSObject, FlutterPlatformView, WKNavigationDele
     // WebKit takes scheme handlers only on the configuration the web view is created with.
     let configuration = WKWebViewConfiguration()
     InlayerSchemeHandler(files: files).install(on: configuration)
-    // Without it iOS opens a page's video in the full-screen player.
-    configuration.allowsInlineMediaPlayback = true
     // Flutter forwards each tap to the web view itself, and WebKit then doesn't always count it as the
     // user gesture a video's `play()` needs, so the page's own video starts without one.
     configuration.mediaTypesRequiringUserActionForPlayback = []
