@@ -185,19 +185,6 @@ export default { plugins: [inlayer()] };
 npx inlayer build spa --contract src/bridge.ts
 ```
 
-### Vue, Nuxt and SvelteKit
-
-`example/frameworks` has a small app for each. They differ only in how the build is shaped.
-
-- **Vue with vue-router.** Add the Vite plugin and use `createWebHistory()`. Build with
-  `npx inlayer build spa`, which serves `index.html` for every path the router owns. Pass
-  `navigate: (path) => router.push(path)` to `inlayer()` so the app can move the page without a reload.
-- **Nuxt.** Set `ssr: false`, so `nuxt generate` writes one shell page, and call `inlayer()` in a
-  client plugin (`plugins/inlayer.client.ts`). Build with `npx inlayer build spa --out .output/public`.
-- **SvelteKit.** Use `adapter-static` with `fallback: "200.html"`. It prerenders the pages it can and
-  writes a shell for the rest, such as `/items/123`. Call `inlayer()` in `src/hooks.client.ts` and build
-  with `npx inlayer build static --out build --fallback /200.html`.
-
 ### Static sites
 
 ```sh
@@ -216,6 +203,9 @@ with the same resolver the apps use.
 | React (Vite)                                                   | `inlayer build spa`                                                    | The Vite plugin. With React Router's data router, pass `navigate: (path) => router.navigate(path)`                               |
 | React Router 7, SPA mode (`ssr: false`)                        | `inlayer build spa --out build/client`                                 | Add `@react-router/node`. Call `inlayer()` in an effect in the root route with `navigate: useNavigate()`                         |
 | React Router 7, framework mode with `prerender` (`ssr: false`) | `inlayer build spa --out build/client --fallback /__spa-fallback.html` | As SPA mode. Listed paths are prerendered; every other path, dynamic ones included, gets `__spa-fallback.html`                   |
+| Vue (Vite, vue-router)                                         | `inlayer build spa`                                                    | The Vite plugin and `createWebHistory()`. Pass `navigate: (path) => router.push(path)`                                           |
+| Nuxt (`ssr: false`)                                            | `inlayer build spa --out .output/public`                               | `nuxt generate` writes one shell page. Call `inlayer()` in a client plugin (`plugins/inlayer.client.ts`)                         |
+| SvelteKit (`adapter-static`, `fallback: "200.html"`)           | `inlayer build static --out build --fallback /200.html`                | Prerenders what it can and serves the shell for the rest, such as `/items/123`. Call `inlayer()` in `src/hooks.client.ts`        |
 
 ## Files that only the app build uses
 
