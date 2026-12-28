@@ -48,9 +48,14 @@ internal class SchemeHandler(
         }
         val path = NSURLComponents(url, resolvingAgainstBaseURL = false).percentEncodedPath ?: "/"
         val served =
-            respond(path.ifEmpty { "/" }, table, ::isFile, { read(it)?.toByteArray() }) {
-                UTType.typeWithFilenameExtension(it)?.preferredMIMEType
-            }
+            respond(
+                path.ifEmpty { "/" },
+                table,
+                ::isFile,
+                { read(it)?.toByteArray() },
+                byteRanges = true,
+                range = startURLSchemeTask.request.valueForHTTPHeaderField("Range"),
+            ) { UTType.typeWithFilenameExtension(it)?.preferredMIMEType }
         val response = NSHTTPURLResponse(url, served.status.toLong(), "HTTP/1.1", served.headers.toMap<Any?, Any?>())
         startURLSchemeTask.didReceiveResponse(response)
         startURLSchemeTask.didReceiveData(served.body.toNSData())

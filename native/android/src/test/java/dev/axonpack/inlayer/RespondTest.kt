@@ -25,4 +25,24 @@ class RespondTest {
       assertEquals(path, case.getString("body"), served.body.decodeToString())
     }
   }
+
+  @Test fun byteRanges() {
+    val body = "0123456789".toByteArray()
+    fun get(range: String?) = slice(range, mutableMapOf(), body)
+    assertEquals(200, get(null).status)
+    assertEquals("10", get(null).headers["Content-Length"])
+    assertEquals("234", get("bytes=2-4").body.decodeToString())
+    assertEquals(206, get("bytes=2-4").status)
+    assertEquals("bytes 2-4/10", get("bytes=2-4").headers["Content-Range"])
+    assertEquals("3", get("bytes=2-4").headers["Content-Length"])
+    assertEquals("789", get("bytes=7-").body.decodeToString())
+    assertEquals("789", get("bytes=-3").body.decodeToString())
+    assertEquals("bytes 8-9/10", get("bytes=8-99").headers["Content-Range"])
+    assertEquals(416, get("bytes=10-").status)
+    assertEquals("bytes */10", get("bytes=10-").headers["Content-Range"])
+    assertEquals(416, get("bytes=5-2").status)
+    assertEquals(200, get("bytes=0-1,3-4").status)
+    assertEquals(200, get("items=0-1").status)
+    assertEquals(200, get("bytes=-").status)
+  }
 }
