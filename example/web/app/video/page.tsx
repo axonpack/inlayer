@@ -1,11 +1,24 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-const events = ["loadedmetadata", "canplay", "seeking", "waiting", "stalled", "ended", "suspend"];
+const events = [
+  "loadedmetadata",
+  "canplay",
+  "seeking",
+  "waiting",
+  "stalled",
+  "ended",
+  "suspend",
+  "play",
+  "playing",
+  "pause",
+];
 
 /** Plays and seeks a bundled clip, so each host's file serving is checked for media (Range). */
 export default function VideoPage() {
   const video = useRef<HTMLVideoElement>(null);
+  // Looping seeks by itself, so only a seek the button asked for counts.
+  const seeking = useRef(false);
   const [state, setState] = useState("idle");
   const [log, setLog] = useState<string[]>([]);
   const note = (text: string) => setLog((old) => [...old.slice(-9), text]);
@@ -35,15 +48,22 @@ export default function VideoPage() {
           video.current!.currentTime > 0 && setState((s) => (s === "idle" ? "playing" : s))
         }
         onSeeked={() => {
-          setState("seeked");
           note("seeked");
+          if (seeking.current) setState("seeked");
         }}
         onError={() => {
           setState("error");
           note(`error ${video.current?.error?.code}`);
         }}
       />
-      <button onClick={() => video.current!.play().catch(() => setState("error"))}>
+      <button
+        onClick={() =>
+          video.current!.play().catch((error: Error) => {
+            note(`play ${error.name}`);
+            setState("error");
+          })
+        }
+      >
         Play video
       </button>
       <button
@@ -52,6 +72,7 @@ export default function VideoPage() {
           note(
             `seek from ${el.currentTime.toFixed(1)} ready ${el.readyState} seekable ${el.seekable.length}`,
           );
+          seeking.current = true;
           el.currentTime = 1;
         }}
       >
