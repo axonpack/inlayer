@@ -10,7 +10,7 @@ jobs:
   publish:
     # "Run workflow" publishes VERSION_NAME from main; any other branch is skipped.
     if: github.repository == 'axonpack/inlayer' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
-    runs-on: macos-latest # the iOS targets only build on macOS
+    runs-on: macos-15-intel # the iOS targets only build on macOS; the Intel image, because arm64 runners were often not acquired
     environment: maven-central
     permissions:
       contents: read
