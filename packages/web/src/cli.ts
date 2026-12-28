@@ -8,11 +8,12 @@ import { BUILD_ENV } from "./consts/build.const.js";
 import { CONTRACT_FILE, DEFAULT_CSP, PLACEHOLDER, ROUTE_TABLE_FILE } from "./consts/route.const.js";
 import type { RouteTable } from "./types/route.type.js";
 import { buildRouteTable } from "./utils/build-route-table.util.js";
+import { resolveFallback } from "./utils/fallback.util.js";
 import { hasBuildScript } from "./utils/has-build-script.util.js";
 import { readContract } from "./utils/read-contract.util.js";
 
 const USAGE =
-  "Usage: inlayer build <next|spa|static> [--out <dir>] [--csp <policy>] [--contract <file>] [--skip-build]";
+  "Usage: inlayer build <next|spa|static> [--out <dir>] [--csp <policy>] [--contract <file>] [--fallback <file>] [--skip-build]";
 const ADAPTERS = ["next", "spa", "static"];
 
 function write(out: string, file: string, data: unknown) {
@@ -30,6 +31,7 @@ function main(argv: string[]): number {
         out: { type: "string" },
         csp: { type: "string", default: DEFAULT_CSP },
         contract: { type: "string" },
+        fallback: { type: "string" },
         "skip-build": { type: "boolean", default: false },
       },
     });
@@ -63,7 +65,14 @@ function main(argv: string[]): number {
   }
 
   let table: RouteTable = { version: 1, placeholder: PLACEHOLDER, csp: values.csp, routes: [] };
-  if (adapter === "spa") table.fallback = "/index.html";
+  const isOutFile = (path: string) =>
+    existsSync(join(out, path)) && statSync(join(out, path)).isFile();
+  const { fallback, error } = resolveFallback(adapter, values.fallback, isOutFile);
+  if (error) {
+    console.error(error);
+    return 1;
+  }
+  if (fallback) table.fallback = fallback;
   if (adapter === "next") {
     const manifest = join(cwd, ".next", "routes-manifest.json");
     if (!existsSync(manifest)) {
@@ -72,10 +81,8 @@ function main(argv: string[]): number {
       );
       return 1;
     }
-    const isFile = (path: string) =>
-      existsSync(join(out, path)) && statSync(join(out, path)).isFile();
     const routes = JSON.parse(readFileSync(manifest, "utf8")).dynamicRoutes ?? [];
-    const built = buildRouteTable(routes, isFile, values.csp);
+    const built = buildRouteTable(routes, isOutFile, values.csp);
     if (built.missing.length) {
       console.error(`These dynamic pages weren't exported: ${built.missing.join(", ")}`);
       console.error(

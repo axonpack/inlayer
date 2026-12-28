@@ -103,18 +103,19 @@ left alone.
 ## CLI
 
 ```
-inlayer build <next|spa|static> [--out <dir>] [--csp <policy>] [--contract <file>] [--skip-build]
+inlayer build <next|spa|static> [--out <dir>] [--csp <policy>] [--contract <file>] [--fallback <file>] [--skip-build]
 ```
 
-| Option         | Default                     | What it does                                                                                                 |
-| -------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `next`         |                             | Runs `next build` with `INLAYER=1`, then builds the route table from `.next/routes-manifest.json`            |
-| `spa`          |                             | Runs `npm run build` with `INLAYER=1`; unknown paths get `index.html`                                        |
-| `static`       |                             | Runs `npm run build` with `INLAYER=1` when `package.json` has a `build` script; unknown paths get `404.html` |
-| `--out`        | `out` for next, else `dist` | The export folder                                                                                            |
-| `--csp`        | the policy in the README    | The Content Security Policy sent with every HTML page                                                        |
-| `--contract`   |                             | Writes `_inlayer/contract.json` with the method names from this file                                         |
-| `--skip-build` |                             | Uses the export already on disk                                                                              |
+| Option         | Default                     | What it does                                                                                                                             |
+| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `next`         |                             | Runs `next build` with `INLAYER=1`, then builds the route table from `.next/routes-manifest.json`                                        |
+| `spa`          |                             | Runs `npm run build` with `INLAYER=1`; unknown paths get `index.html`                                                                    |
+| `static`       |                             | Runs `npm run build` with `INLAYER=1` when `package.json` has a `build` script; unknown paths get `404.html`                             |
+| `--out`        | `out` for next, else `dist` | The export folder                                                                                                                        |
+| `--csp`        | the policy in the README    | The Content Security Policy sent with every HTML page                                                                                    |
+| `--contract`   |                             | Writes `_inlayer/contract.json` with the method names from this file                                                                     |
+| `--fallback`   |                             | `spa` and `static` only: the page that serves a path nothing else matches, such as `/200.html`. Exit 1 when the file isn't in the export |
+| `--skip-build` |                             | Uses the export already on disk                                                                                                          |
 
 Output lines:
 
