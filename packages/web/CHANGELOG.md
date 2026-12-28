@@ -1,5 +1,19 @@
 # @inlayer/web
 
+## 1.1.0
+
+### Minor Changes
+
+- cbf0bd0: `inlayer build` takes `--fallback <file>` for frameworks whose single-page shell isn't `index.html`.
+
+  - `inlayer build static --fallback /200.html` serves that file for a path nothing else matches, as SvelteKit's `adapter-static` needs when it prerenders `/` and writes its shell to `200.html`. `spa` builds accept it too
+  - The build fails with exit code 1 when the file isn't in the export
+
+- acab4bf: `inlayer build spa` and `inlayer build static` serve dynamic pages from frameworks without a route manifest.
+
+  - A page exported under a `__inlayer__` folder or file name, such as `items/__inlayer__/index.html`, now serves every value of that segment (`/items/123`), and the app writes the value into the HTML in place of `__inlayer__`. Astro's `getStaticPaths` and TanStack Start's prerender `pages` can export such a page
+  - `example/frameworks` has TanStack Router, TanStack Start, SolidJS, Astro and Angular apps, and the web README says how to set up each
+
 ## 1.0.0
 
 ### Major Changes
