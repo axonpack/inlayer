@@ -185,6 +185,19 @@ export default { plugins: [inlayer()] };
 npx inlayer build spa --contract src/bridge.ts
 ```
 
+### Vue, Nuxt and SvelteKit
+
+`example/frameworks` has a small app for each. They differ only in how the build is shaped.
+
+- **Vue with vue-router.** Add the Vite plugin and use `createWebHistory()`. Build with
+  `npx inlayer build spa`, which serves `index.html` for every path the router owns. Pass
+  `navigate: (path) => router.push(path)` to `inlayer()` so the app can move the page without a reload.
+- **Nuxt.** Set `ssr: false`, so `nuxt generate` writes one shell page, and call `inlayer()` in a
+  client plugin (`plugins/inlayer.client.ts`). Build with `npx inlayer build spa --out .output/public`.
+- **SvelteKit.** Use `adapter-static` with `fallback: "200.html"`. It prerenders the pages it can and
+  writes a shell for the rest, such as `/items/123`. Call `inlayer()` in `src/hooks.client.ts` and build
+  with `npx inlayer build static --out build --fallback /200.html`.
+
 ### Static sites
 
 ```sh
@@ -311,18 +324,19 @@ origins your API must allow" in `spec/ROUTES.md`.
 ## CLI
 
 ```
-inlayer build <next|spa|static> [--out <dir>] [--csp <policy>] [--contract <file>] [--skip-build]
+inlayer build <next|spa|static> [--out <dir>] [--csp <policy>] [--contract <file>] [--fallback <file>] [--skip-build]
 ```
 
-| Option         | Default                     | What it does                                                                              |
-| -------------- | --------------------------- | ----------------------------------------------------------------------------------------- |
-| `next`         |                             | Runs `next build`, then builds the route table from Next's manifest                       |
-| `spa`          |                             | Runs `npm run build`; unknown paths get `index.html`                                      |
-| `static`       |                             | Runs `npm run build` if `package.json` has a `build` script; unknown paths get `404.html` |
-| `--out`        | `out` for next, else `dist` | The export folder                                                                         |
-| `--csp`        | the policy below            | The Content Security Policy sent with every HTML page                                     |
-| `--contract`   |                             | Writes `_inlayer/contract.json` with the method names from this file                      |
-| `--skip-build` |                             | Uses the export already on disk                                                           |
+| Option         | Default                     | What it does                                                                                   |
+| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------- |
+| `next`         |                             | Runs `next build`, then builds the route table from Next's manifest                            |
+| `spa`          |                             | Runs `npm run build`; unknown paths get `index.html`                                           |
+| `static`       |                             | Runs `npm run build` if `package.json` has a `build` script; unknown paths get `404.html`      |
+| `--out`        | `out` for next, else `dist` | The export folder                                                                              |
+| `--csp`        | the policy below            | The Content Security Policy sent with every HTML page                                          |
+| `--contract`   |                             | Writes `_inlayer/contract.json` with the method names from this file                           |
+| `--fallback`   |                             | `spa` and `static` only: the page that serves a path nothing else matches, such as `/200.html` |
+| `--skip-build` |                             | Uses the export already on disk                                                                |
 
 It writes `_inlayer/routes.json` into the export. It exits with 1 when the export is missing or a
 dynamic page wasn't exported, and with 2 on bad usage.

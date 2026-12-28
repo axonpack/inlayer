@@ -37,13 +37,13 @@ browser. A few limits:
 
 ## Compatibility
 
-| Part                         | Supported                                                                                                                                    |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web app                      | Next.js 15 and 16 (App Router and Pages Router, `output: 'export'` only), Vite, plain static sites                                           |
-| `@inlayer/react-native`      | React Native 0.80 or later with the New Architecture, React 19, iOS 15.1+, Android 7 (API 24)+. The config plugin needs Expo SDK 55 or later |
-| `inlayer` (Flutter)          | Flutter 3.50 or later (Dart 3.14), iOS 15.1+, Android 7 (API 24)+                                                                            |
-| `dev.axonpack:inlayer` (KMP) | Kotlin 2.5.0, Compose Multiplatform 1.13.0, Android 7 (API 24)+, iOS (device and Apple silicon simulator)                                    |
-| Bridge protocol              | Version 2 (`spec/RPC.md`)                                                                                                                    |
+| Part                         | Supported                                                                                                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web app                      | Next.js 15 and 16 (App Router and Pages Router, `output: 'export'` only), Vite, Vue with vue-router, Nuxt (`ssr: false`), SvelteKit (`adapter-static`), plain static sites |
+| `@inlayer/react-native`      | React Native 0.80 or later with the New Architecture, React 19, iOS 15.1+, Android 7 (API 24)+. The config plugin needs Expo SDK 55 or later                               |
+| `inlayer` (Flutter)          | Flutter 3.50 or later (Dart 3.14), iOS 15.1+, Android 7 (API 24)+                                                                                                          |
+| `dev.axonpack:inlayer` (KMP) | Kotlin 2.5.0, Compose Multiplatform 1.13.0, Android 7 (API 24)+, iOS (device and Apple silicon simulator)                                                                  |
+| Bridge protocol              | Version 2 (`spec/RPC.md`)                                                                                                                                                  |
 
 All four packages share one version. A page and an app work together when they have the same major
 version and speak the same protocol version. A page built with another protocol version gets a
