@@ -40,3 +40,34 @@ final class ResponseTests: XCTestCase {
     }
   }
 }
+
+/// Byte ranges, which WebKit's media loader asks for when it plays and seeks a video.
+final class RangeTests: XCTestCase {
+  private let body = Data("0123456789".utf8)
+
+  private func slice(_ range: String?) -> (status: Int, headers: [String: String], body: String) {
+    let got = InlayerResponse.slice(range, headers: [:], body: body)
+    return (got.status, got.headers, String(data: got.body, encoding: .utf8)!)
+  }
+
+  func testRanges() {
+    XCTAssertEqual(slice(nil).status, 200)
+    XCTAssertEqual(slice(nil).body, "0123456789")
+    XCTAssertEqual(slice("bytes=2-4").body, "234")
+    XCTAssertEqual(slice("bytes=2-4").status, 206)
+    XCTAssertEqual(slice("bytes=2-4").headers["Content-Range"], "bytes 2-4/10")
+    XCTAssertEqual(slice("bytes=7-").body, "789")
+    XCTAssertEqual(slice("bytes=-3").body, "789")
+    XCTAssertEqual(slice("bytes=8-99").headers["Content-Range"], "bytes 8-9/10")
+    XCTAssertEqual(slice("bytes=0-0").body, "0")
+  }
+
+  func testBadRanges() {
+    XCTAssertEqual(slice("bytes=10-").status, 416)
+    XCTAssertEqual(slice("bytes=10-").headers["Content-Range"], "bytes */10")
+    XCTAssertEqual(slice("bytes=5-2").status, 416)
+    XCTAssertEqual(slice("bytes=0-1,3-4").status, 200)
+    XCTAssertEqual(slice("items=0-1").status, 200)
+    XCTAssertEqual(slice("bytes=-").status, 200)
+  }
+}

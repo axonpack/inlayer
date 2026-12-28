@@ -10,7 +10,7 @@ on:
 
 jobs:
   publish:
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    if: github.repository == 'axonpack/inlayer' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
     permissions:
       contents: read
       id-token: write

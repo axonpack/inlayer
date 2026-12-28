@@ -9,6 +9,7 @@ concurrency:
 
 jobs:
   web:
+    if: github.repository == 'axonpack/inlayer'
     name: Build, lint, types, tests
     runs-on: ubuntu-latest
     steps:
@@ -31,6 +32,7 @@ jobs:
         run: bun run check:variants
 
   android:
+    if: github.repository == 'axonpack/inlayer'
     name: Android core
     runs-on: ubuntu-latest
     steps:
@@ -43,6 +45,7 @@ jobs:
         run: ./gradlew testDebugUnitTest
 
   kmp:
+    if: github.repository == 'axonpack/inlayer'
     name: KMP library
     runs-on: ubuntu-latest
     steps:
@@ -55,3 +58,19 @@ jobs:
       # The AAR metadata check catches a compileSdk that a dependency has outgrown.
       - working-directory: packages/kmp
         run: ./gradlew :inlayer:checkAndroidMainAarMetadata spotlessCheck :inlayer:checkKotlinAbi :inlayer:testAndroidHostTest
+
+  flutter:
+    if: github.repository == 'axonpack/inlayer'
+    name: Flutter package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - working-directory: packages/flutter
+        run: |
+          flutter pub get
+          dart analyze lib test
+          flutter test

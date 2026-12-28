@@ -52,7 +52,7 @@ build() {
 }
 
 run() {
-  local app=$1 id=dev.axonpack.inlayer.example flows=(bridge-and-routing dialogs-and-windows storage)
+  local app=$1 id=dev.axonpack.inlayer.example flows=(bridge-and-routing dialogs-and-windows storage video)
   [ "$host" = flutter ] && id=dev.axonpack.inlayer.flutterexample
   # Only the Flutter and KMP examples have the media toggle.
   [ "$host" != rn ] && flows+=("media-$os")

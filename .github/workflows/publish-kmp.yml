@@ -9,7 +9,7 @@ on:
 jobs:
   publish:
     # "Run workflow" publishes VERSION_NAME from main; any other branch is skipped.
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    if: github.repository == 'axonpack/inlayer' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
     runs-on: macos-latest # the iOS targets only build on macOS
     environment: maven-central
     permissions:
