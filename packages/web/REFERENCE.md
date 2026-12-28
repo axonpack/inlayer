@@ -117,6 +117,10 @@ inlayer build <next|spa|static> [--out <dir>] [--csp <policy>] [--contract <file
 | `--fallback`   |                             | `spa` and `static` only: the page that serves a path nothing else matches, such as `/200.html`. Exit 1 when the file isn't in the export |
 | `--skip-build` |                             | Uses the export already on disk                                                                                                          |
 
+`spa` and `static` also add a route for each page exported under a `__inlayer__` folder or file name
+(`items/__inlayer__/index.html`, `items/__inlayer__.html`). It serves every value of that segment,
+with the value swapped in for `__inlayer__` when the page has only one.
+
 Output lines:
 
 | Line                                                  | When                        |
