@@ -3,6 +3,7 @@
 - iOS: the file server answers `Range` requests (206, `Content-Range`, 416 past the end) and sends
   `Content-Length` and `Accept-Ranges`, so a page's video can seek.
 - iOS: a page's video plays inline.
+- iOS: a page's video starts when it is tapped in the Flutter view (WebKit no longer asks for a user gesture before `play()`).
 
 ## 1.1.0
 
