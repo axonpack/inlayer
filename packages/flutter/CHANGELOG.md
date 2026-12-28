@@ -1,4 +1,4 @@
-## Unreleased
+## 1.1.1
 
 - iOS: the file server answers `Range` requests (206, `Content-Range`, 416 past the end) and sends
   `Content-Length` and `Accept-Ranges`, so a page's video can seek.
