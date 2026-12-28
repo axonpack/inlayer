@@ -12,6 +12,7 @@ import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSString
 import platform.Foundation.NSURLComponents
 import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.allHTTPHeaderFields
 import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.stringByRemovingPercentEncoding
