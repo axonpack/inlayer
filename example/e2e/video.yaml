@@ -9,6 +9,16 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn: "Open video"
 - tapOn: "Play video"
+# A first touch can be spent on focusing the web view, so tap again if nothing played.
+- extendedWaitUntil:
+    visible: "Video: playing"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Video: playing"
+    commands:
+      - tapOn: "Play video"
 - extendedWaitUntil:
     visible: "Video: playing"
     timeout: 15000

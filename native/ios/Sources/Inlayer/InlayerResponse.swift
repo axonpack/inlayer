@@ -18,7 +18,10 @@ enum InlayerResponse {
     if ext == "html" { headers["Content-Security-Policy"] = table.csp }
     guard resolution.status == 200 else { return (resolution.status, headers, body) }
     headers["Accept-Ranges"] = "bytes"
-    return slice(range, headers: headers, body: body)
+    // WebKit's media loader reads the body size of each 206 from Content-Length.
+    var result = slice(range, headers: headers, body: body)
+    result.headers["Content-Length"] = String(result.body.count)
+    return result
   }
 
   /// A single `bytes=a-b`, `bytes=a-` or `bytes=-n` range answers 206; one that starts past the end

@@ -107,6 +107,8 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
       webviewDebuggingEnabled={__DEV__}
       // One window on Android, so window.open and target=_blank load here, through the route rules.
       setSupportMultipleWindows={false}
+      // iOS plays a page's video inline only with this; otherwise it opens the full-screen player.
+      allowsInlineMediaPlayback
       {...props}
       key={replacement.key}
       ref={webView}

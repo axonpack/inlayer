@@ -12,6 +12,7 @@ import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSString
 import platform.Foundation.NSURLComponents
 import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.allHTTPHeaderFields
 import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.stringByRemovingPercentEncoding
@@ -48,9 +49,14 @@ internal class SchemeHandler(
         }
         val path = NSURLComponents(url, resolvingAgainstBaseURL = false).percentEncodedPath ?: "/"
         val served =
-            respond(path.ifEmpty { "/" }, table, ::isFile, { read(it)?.toByteArray() }) {
-                UTType.typeWithFilenameExtension(it)?.preferredMIMEType
-            }
+            respond(
+                path.ifEmpty { "/" },
+                table,
+                ::isFile,
+                { read(it)?.toByteArray() },
+                byteRanges = true,
+                range = startURLSchemeTask.request.allHTTPHeaderFields?.get("Range") as? String,
+            ) { UTType.typeWithFilenameExtension(it)?.preferredMIMEType }
         val response = NSHTTPURLResponse(url, served.status.toLong(), "HTTP/1.1", served.headers.toMap<Any?, Any?>())
         startURLSchemeTask.didReceiveResponse(response)
         startURLSchemeTask.didReceiveData(served.body.toNSData())
