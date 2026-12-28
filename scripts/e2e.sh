@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a host's example app and runs the shared Maestro flows (example/e2e) on a running iOS
-# simulator or Android emulator. e2e.yml runs it; it works the same on a dev machine.
+# simulator or Android emulator, on a dev machine.
 #   scripts/e2e.sh build <rn|flutter|kmp> <android|ios>   # prints the app's path
 #   scripts/e2e.sh test <rn|flutter|kmp> <android|ios> <app path>
 # Needs example/web built (`cd example/web && bun run build`).
