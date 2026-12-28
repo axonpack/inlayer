@@ -150,7 +150,8 @@ static inline std::string nullSafeStringWithLength(id value) {
                     .canGoBack = static_cast<bool>([[dictionary valueForKey:@"canGoBack"] boolValue]),
                     .canGoForward = static_cast<bool>([[dictionary valueForKey:@"canGoForward"] boolValue]),
                     .loading = static_cast<bool>([[dictionary valueForKey:@"loading"] boolValue]),
-                    .data = nullSafeString([dictionary valueForKey:@"data"])
+                    .data = nullSafeString([dictionary valueForKey:@"data"]),
+                    .mainFrame = static_cast<bool>([[dictionary valueForKey:@"mainFrame"] boolValue])
                 };
                 webViewEventEmitter->onMessage(data);
             }

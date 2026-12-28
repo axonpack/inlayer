@@ -26,6 +26,9 @@ app side and the config plugin.
 
 - React Native 0.80 or later with the New Architecture, iOS 15.1 or later, Android 7 (API 24) or
   later.
+- On Android, a system web view that supports `WEB_MESSAGE_LISTENER`. An older one can't tell which
+  frame sent a message, so the bridge doesn't connect: calls to the page wait, and the page's calls get
+  `FORBIDDEN`.
 - The config plugin needs Expo SDK 55 or later. Without Expo, see
   [Without the config plugin](#without-the-config-plugin).
 - A web build from `inlayer build` (see `@inlayer/web`): Next.js 15 or 16 with `output: 'export'`, a

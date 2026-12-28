@@ -337,7 +337,7 @@ public class InlayerWebView extends WebView implements LifecycleEventListener {
             this.bridgeListener = new WebViewCompat.WebMessageListener() {
               @Override
               public void onPostMessage(@NonNull WebView view, @NonNull WebMessageCompat message, @NonNull Uri sourceOrigin, boolean isMainFrame, @NonNull JavaScriptReplyProxy replyProxy) {
-                InlayerWebView.this.onMessage(message.getData(), sourceOrigin.toString());
+                InlayerWebView.this.onMessage(message.getData(), sourceOrigin.toString(), isMainFrame);
               }
             };
             WebViewCompat.addWebMessageListener(
@@ -425,7 +425,8 @@ public class InlayerWebView extends WebView implements LifecycleEventListener {
       }
     }
 
-    public void onMessage(String message, String sourceUrl) {
+    /** {@code isMainFrame} is false for a frame inside the page, and for every message on the fallback bridge, which can't tell frames apart. */
+    public void onMessage(String message, String sourceUrl, boolean isMainFrame) {
         ThemedReactContext reactContext = getThemedReactContext();
         InlayerWebView mWebView = this;
 
@@ -439,6 +440,7 @@ public class InlayerWebView extends WebView implements LifecycleEventListener {
                     }
                     WritableMap data = mInlayerWebViewClient.createWebViewEvent(webView, sourceUrl);
                     data.putString("data", message);
+                    data.putBoolean("mainFrame", isMainFrame);
 
                     if (mMessagingJSModule != null) {
                         dispatchDirectMessage(data);
@@ -450,6 +452,7 @@ public class InlayerWebView extends WebView implements LifecycleEventListener {
         } else {
             WritableMap eventData = Arguments.createMap();
             eventData.putString("data", message);
+            eventData.putBoolean("mainFrame", isMainFrame);
 
             if (mMessagingJSModule != null) {
                 dispatchDirectMessage(eventData);
@@ -548,7 +551,8 @@ public class InlayerWebView extends WebView implements LifecycleEventListener {
         public void postMessage(String message) {
             if (mWebView.getMessagingEnabled()) {
                 // Post to main thread because `mWebView.getUrl()` requires to be executed on main.
-                mWebView.post(() -> mWebView.onMessage(message, mWebView.getUrl()));
+                // getUrl() is the main frame's URL whichever frame called, so the sender's frame is unknown.
+                mWebView.post(() -> mWebView.onMessage(message, mWebView.getUrl(), false));
             } else {
                 FLog.w(TAG, "ReactNativeWebView.postMessage method was called but messaging is disabled. Pass an onMessage handler to the WebView.");
             }

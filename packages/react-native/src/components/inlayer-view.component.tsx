@@ -121,16 +121,18 @@ export const InlayerView = forwardRef<InlayerViewRef, InlayerViewProps>(function
       // Read by the media handlers in InlayerPackage (Android) and InlayerSchemeSetup (iOS).
       mediaCapturePermissionGrantType={media}
       onMessage={(event: WebViewMessageEvent) => {
-        const { data, url } = event.nativeEvent;
+        const { data, url, mainFrame } = event.nativeEvent;
         // Anything that isn't the bridge's goes to the app's own handler.
         if (!isInlayerMessage(data)) return props.onMessage?.(event);
         if (data === LOAD_MARKER) {
-          // A new document: hold messages for it until its bridge says it's ready.
+          // A new document: hold messages for it until its bridge says it's ready. Only the main
+          // frame starts one; a frame inside the page can't reset the bridge.
+          if (mainFrame !== true) return;
           pageUrl.current = url;
           link.reset();
           return;
         }
-        link.receive(data, url).catch(() => {});
+        link.receive(data, url, mainFrame === true).catch(() => {});
       }}
       onLoadStart={(event) => {
         pageUrl.current = event.nativeEvent.url;

@@ -90,9 +90,10 @@ export function createPeer(options: PeerOptions) {
       reported = true;
       options.onMismatch?.(message.v);
     }
-    // Read whatever their version, so a call to an older or newer peer comes back as VERSION.
-    if (message.ready === true) return flush();
-    if (typeof message.ok === "boolean") return settle(message);
+    // Read whatever their version, so a call to an older or newer peer comes back as VERSION. A
+    // frame or another origin can't open the queue or answer the host's calls.
+    if (message.ready === true) return allowed ? flush() : undefined;
+    if (typeof message.ok === "boolean") return allowed ? settle(message) : undefined;
 
     const { id, method, args = [] } = message;
     if (typeof method !== "string" || !Array.isArray(args)) return;

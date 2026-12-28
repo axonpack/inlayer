@@ -120,7 +120,9 @@ Signals never time out.
 ## Origin and frame checks
 
 The host accepts a message only when it comes from the main frame and the sender's origin is the app
-origin. Hosts whose transport already limits `__inlayerTransport` to the main frame and the app origin still
+origin. That covers `ready`, replies and the load marker too: a frame inside the page can't open the
+queue, answer the host's calls or reset the bridge. A transport that can't tell frames apart reports
+every message as coming from a frame. Hosts whose transport already limits `__inlayerTransport` to the main frame and the app origin still
 check both on every message. The page accepts messages only through the `__inlayer` event on `window`.
 
 ## Handshake and queue

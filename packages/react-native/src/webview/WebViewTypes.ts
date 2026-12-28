@@ -106,6 +106,8 @@ export type DecelerationRateConstant = 'normal' | 'fast';
 
 export interface WebViewMessage extends WebViewNativeEvent {
   data: string;
+  /** Whether the main frame sent it. A frame inside the page sends `false`. */
+  mainFrame: boolean;
 }
 
 export interface WebViewError extends WebViewNativeEvent {
