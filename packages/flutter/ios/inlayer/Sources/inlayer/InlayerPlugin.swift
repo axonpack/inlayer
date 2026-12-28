@@ -48,6 +48,9 @@ final class InlayerPlatformView: NSObject, FlutterPlatformView, WKNavigationDele
     InlayerSchemeHandler(files: files).install(on: configuration)
     // Without it iOS opens a page's video in the full-screen player.
     configuration.allowsInlineMediaPlayback = true
+    // Flutter forwards each tap to the web view itself, and WebKit then doesn't always count it as the
+    // user gesture a video's `play()` needs, so the page's own video starts without one.
+    configuration.mediaTypesRequiringUserActionForPlayback = []
     webView = WKWebView(frame: frame, configuration: configuration)
     webView.allowsBackForwardNavigationGestures = true
     // Safari's Web Inspector can attach in debug builds, as in React Native (InlayerWebViewImpl.m).
