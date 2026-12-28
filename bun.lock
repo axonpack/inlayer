@@ -27,7 +27,7 @@
     },
     "packages/react-native": {
       "name": "@inlayer/react-native",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "dependencies": {
         "@inlayer/web": "workspace:*",
         "escape-string-regexp": "^4.0.0",
@@ -71,7 +71,7 @@
     },
     "packages/web": {
       "name": "@inlayer/web",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "bin": {
         "inlayer": "build/cli.js",
       },
