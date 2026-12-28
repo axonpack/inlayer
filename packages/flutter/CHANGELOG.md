@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0
 
 - Disposing an `InlayerView` fails its open calls at once with `TIMEOUT` (`The view was closed`)
   instead of leaving them until their timeout, and stops the debug no-ready hint.

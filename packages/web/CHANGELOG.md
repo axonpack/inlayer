@@ -1,5 +1,69 @@
 # @inlayer/web
 
+## 1.0.0
+
+### Major Changes
+
+- 73aed62: 1.0.0: the wire protocol, the origins and the public API are now stable.
+
+  - Protocol version 2 and the origins `inlayer://localhost` (iOS) and `https://inlayer.localhost` (Android) stay as they are for every 1.x release
+  - The exports of `@inlayer/web` and `@inlayer/react-native`, and `InlayerView`'s props, follow semver from here. A breaking change waits for 2.0
+  - All four packages share this version: `@inlayer/web`, `@inlayer/react-native`, `inlayer` on pub.dev and `dev.axonpack:inlayer` on Maven Central
+
+### Minor Changes
+
+- 3847d7b: Handlers can fail a call with their own error code.
+
+  - A handler that throws an error with an uppercase `code` that isn't a protocol code, such as `new InlayerError("OUT_OF_STOCK", "Sold out")`, rejects the caller with that `code` and message, in both directions
+  - A lowercase code or a protocol code (`TIMEOUT`, `FORBIDDEN` and the others) still arrives as `HANDLER_FAILED`
+  - `InlayerError` takes any code string, typed as `ErrorCode` plus your own
+
+- 97156ae: The public API is smaller before 1.0. This is a breaking change.
+
+  - `InlayerView` passes through only these web view props: `style`, `containerStyle`, `testID`, `onLoadStart`, `onLoadEnd`, `onLoadProgress`, `onError`, `onHttpError`, `injectedJavaScriptBeforeContentLoaded`, `onMessage`, `webviewDebuggingEnabled`, `bounces`, `pullToRefreshEnabled`, `allowsBackForwardNavigationGestures`, `textZoom`, `keyboardDisplayRequiresUserAction`, `onRenderProcessGone`, `onContentProcessDidTerminate` and `onNavigationStateChange`. Any other prop is now a type error
+  - `@inlayer/web/host` is internal. Only `@inlayer/react-native` should import it, and it can change in any release
+  - The Kotlin Multiplatform library (`dev.axonpack:inlayer`) no longer exposes the shared Android core: `RouteTable`, `Resolution`, `RouteResolver`, `parseRouteTable`, `InlayerBridge`, `InlayerSender`, `InlayerFiles`, `InlayerMedia`, `InlayerMediaDecision`, `InlayerMediaPolicy` and `InlayerRequestInterceptor` are internal
+
+  Migration:
+
+  - `onShouldStartLoadWithRequest`: move the decision into `routes` (`web`, `native` or `external`) and handle `native` paths in `onNativeRoute`
+  - `source`, `originWhitelist`, `mediaCapturePermissionGrantType`: use `path`, `devServerUrl` and `media`
+  - Other web view props: open an issue with the prop and what it's for
+  - Kotlin: use `InlayerView`, `Bridge` and `MediaPolicy`. Serving a `WebView` you create yourself is no longer supported; open an issue if you need it
+
+- 08b3fb1: `inlayer({ navigate })` hands the app's navigations to the page's own router.
+
+  - Pass `navigate: (path) => router.push(path)` with React Router, Vue Router or any other router, so the page moves without a reload
+  - Without it, Next's router is used as before, and other pages load the path
+
+- e8de701: Calls take a timeout per method.
+
+  - `inlayer({ timeouts: { pickPhoto: 0 } })` on the page and `createBridge({ timeouts: { confirmPayment: 0 } })` in React Native override `timeoutMs` for the methods they name, in ms
+  - `0` means the call waits for its answer with no limit; a reload still fails it with `TIMEOUT`
+  - The keys come from the contract, so a name that isn't a method of the other side is a type error
+
+### Patch Changes
+
+- 4a00f10: Safer in-app navigation, and a hint when a page never connects.
+
+  - The page ignores a host navigation to `//host` or `/\host`, which would have left the app origin
+  - React Native debug builds warn when a page loads and doesn't call `inlayer()` within 10 seconds, so calls that wait for it no longer time out with no reason given
+
+- daebead: The bridge refuses messages from frames inside the page in React Native, as the spec says.
+
+  - A same-origin `<iframe>` used to get the bridge, because the built-in web view didn't say which frame sent a message. Its calls now get `FORBIDDEN`, and it can't open the queue, answer the app's calls or reset the bridge
+  - On Android web views without `WEB_MESSAGE_LISTENER`, which can't tell frames apart, the bridge doesn't connect
+  - `onMessage` events carry `mainFrame`
+  - The page-side and JavaScript host peer ignores `ready` and replies from a frame or another origin, like the Flutter and KMP hosts
+
+- 45cbaed: `inlayer build static` no longer fails in a folder with no `build` script. When `package.json` is missing or has no `build` script, it says so, skips the build and uses the files on disk.
+- 5de66b3: A `timeouts` entry set to `undefined` uses `timeoutMs` again, instead of turning the timeout off.
+- ae0a861: A bridge handles its `InlayerView` going away and coming back.
+
+  - When the view unmounts, calls its page already got fail at once with `TIMEOUT` and the message `The view was closed`, instead of waiting for their timeout (or forever with `0`)
+  - Calls made while no view is mounted, or before a new view's page is ready, wait for that page instead of being lost
+  - The debug "never called inlayer()" hint stops when the view goes away
+
 ## 0.4.1
 
 ### Patch Changes

@@ -26,7 +26,7 @@ The library is on Maven Central as `dev.axonpack:inlayer`. Use the same version 
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.axonpack:inlayer:0.4.1")
+            implementation("dev.axonpack:inlayer:1.0.0")
         }
     }
 }
