@@ -11,6 +11,18 @@ local.properties
 example/web/.next/
 example/web/out/
 example/web/next-env.d.ts
+# The framework examples' builds
+example/frameworks/*/dist/
+example/frameworks/*/out/
+example/frameworks/*/inlayer-www/
+example/frameworks/*/.output/
+example/frameworks/*/.nuxt/
+example/frameworks/*/.svelte-kit/
+example/frameworks/*/.next/
+example/frameworks/*/.react-router/
+example/frameworks/*/.astro/
+example/frameworks/*/.angular/
+example/frameworks/*/next-env.d.ts
 # The React Native example's generated native projects
 packages/react-native/example/ios/
 packages/react-native/example/android/

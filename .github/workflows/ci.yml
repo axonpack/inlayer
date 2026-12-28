@@ -31,6 +31,38 @@ jobs:
         working-directory: example/web
         run: bun run check:variants
 
+  frameworks-list:
+    if: github.repository == 'axonpack/inlayer'
+    name: List the framework examples
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - uses: actions/checkout@v4
+      # Every folder in example/frameworks is one example, so adding one needs no change here.
+      - id: list
+        run: echo "names=$(ls -d example/frameworks/*/ | xargs -n1 basename | jq -Rcs 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+
+  frameworks:
+    needs: frameworks-list
+    name: Framework example (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.frameworks-list.outputs.names) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Installing runs `prepare`, which builds packages/web for the example to depend on.
+      - run: bun install --frozen-lockfile
+      - run: node example/frameworks/check.mjs ${{ matrix.name }}
+
   android:
     if: github.repository == 'axonpack/inlayer'
     name: Android core

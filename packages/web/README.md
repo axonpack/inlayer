@@ -204,6 +204,15 @@ npx inlayer build spa --contract src/bridge.ts
 npx inlayer build static --skip-build --out site
 ```
 
+### Frameworks
+
+Each framework below has a small example in
+[`example/frameworks`](../../example/frameworks) with `/`, `/about`, a dynamic `/items/:id` and a 404. CI builds every example and checks its route table with the same resolver the apps use.
+
+| Framework     | Build               | Setup                                                                                                                            |
+| ------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Preact (Vite) | `inlayer build spa` | The Vite plugin. With `preact-iso`, pass `navigate` (push the path, then fire `popstate`) so the app's `navigate` doesn't reload |
+
 ## Files that only the app build uses
 
 In an inlayer build, an import without an extension, such as `./platform`, finds
