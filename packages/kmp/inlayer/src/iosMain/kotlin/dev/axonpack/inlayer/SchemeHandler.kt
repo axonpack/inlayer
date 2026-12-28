@@ -54,7 +54,7 @@ internal class SchemeHandler(
                 ::isFile,
                 { read(it)?.toByteArray() },
                 byteRanges = true,
-                range = startURLSchemeTask.request.valueForHTTPHeaderField("Range"),
+                range = startURLSchemeTask.request.allHTTPHeaderFields?.get("Range") as? String,
             ) { UTType.typeWithFilenameExtension(it)?.preferredMIMEType }
         val response = NSHTTPURLResponse(url, served.status.toLong(), "HTTP/1.1", served.headers.toMap<Any?, Any?>())
         startURLSchemeTask.didReceiveResponse(response)

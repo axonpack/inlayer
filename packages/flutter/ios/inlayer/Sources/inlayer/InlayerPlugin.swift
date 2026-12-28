@@ -46,6 +46,8 @@ final class InlayerPlatformView: NSObject, FlutterPlatformView, WKNavigationDele
     // WebKit takes scheme handlers only on the configuration the web view is created with.
     let configuration = WKWebViewConfiguration()
     InlayerSchemeHandler(files: files).install(on: configuration)
+    // Without it iOS opens a page's video in the full-screen player.
+    configuration.allowsInlineMediaPlayback = true
     webView = WKWebView(frame: frame, configuration: configuration)
     webView.allowsBackForwardNavigationGestures = true
     // Safari's Web Inspector can attach in debug builds, as in React Native (InlayerWebViewImpl.m).
