@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -9,6 +9,7 @@ import { CONTRACT_FILE, DEFAULT_CSP, PLACEHOLDER, ROUTE_TABLE_FILE } from "./con
 import type { RouteTable } from "./types/route.type.js";
 import { buildRouteTable } from "./utils/build-route-table.util.js";
 import { resolveFallback } from "./utils/fallback.util.js";
+import { placeholderRoutes } from "./utils/placeholder-routes.util.js";
 import { hasBuildScript } from "./utils/has-build-script.util.js";
 import { readContract } from "./utils/read-contract.util.js";
 
@@ -73,6 +74,9 @@ function main(argv: string[]): number {
     return 1;
   }
   if (fallback) table.fallback = fallback;
+  if (adapter !== "next") {
+    table.routes = placeholderRoutes(readdirSync(out, { recursive: true, encoding: "utf8" }));
+  }
   if (adapter === "next") {
     const manifest = join(cwd, ".next", "routes-manifest.json");
     if (!existsSync(manifest)) {

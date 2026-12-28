@@ -1,0 +1,14 @@
+---
+import Page from "../../layouts/page.astro";
+
+// One page for every id: inlayer serves items/__inlayer__/ for /items/<any id> and swaps the id
+// into the HTML in place of the placeholder.
+export function getStaticPaths() {
+  return [{ params: { id: "__inlayer__" } }];
+}
+const { id } = Astro.params;
+---
+
+<Page title="Item">
+  <h1>Item {id}</h1>
+</Page>

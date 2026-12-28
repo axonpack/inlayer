@@ -1,0 +1,8 @@
+node_modules/
+dist/
+build/
+.output/
+.tanstack/
+bun.lock
+package-lock.json
+src/routeTree.gen.ts

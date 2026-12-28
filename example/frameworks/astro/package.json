@@ -1,0 +1,14 @@
+{
+  "name": "inlayer-example-astro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "inlayer": "inlayer build static --contract src/bridge.ts"
+  },
+  "dependencies": {
+    "@inlayer/web": "file:../../../packages/web",
+    "astro": "^5.12.0"
+  }
+}

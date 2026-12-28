@@ -131,8 +131,11 @@ Android API 37 emulator):
 - `substitute` means the file holds `placeholder`, to be replaced with the matched value.
 - `fallback`, when present, serves a path that matches nothing (a single-page app).
 
-The adapters fill it differently: `next` from Next's `routes-manifest.json`, `spa` with no routes and
-`fallback: "/index.html"`, `static` with no routes and no fallback.
+The adapters fill it differently: `next` from Next's `routes-manifest.json`, `spa` with
+`fallback: "/index.html"`, `static` with no fallback. `spa` and `static` add a route for each page
+exported under a `__inlayer__` segment (`items/__inlayer__/index.html` or `items/__inlayer__.html`):
+`file` is that path, each `__inlayer__` segment matches one segment, the first one is the capture
+group, and `substitute` is true when there's only one. Routes with fewer placeholders come first.
 
 ## Resolving a path
 
