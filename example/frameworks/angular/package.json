@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "ng serve",
     "build": "ng build",
-    "inlayer": "inlayer build spa --out dist/browser --contract src/bridge.ts"
+    "inlayer": "inlayer build spa --contract src/bridge.ts"
   },
   "dependencies": {
     "@angular/common": "^20.1.0",

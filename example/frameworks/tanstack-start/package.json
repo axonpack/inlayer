@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "inlayer": "inlayer build static --out dist/client --contract src/bridge.ts"
+    "inlayer": "inlayer build static --out build/client --contract src/bridge.ts"
   },
   "dependencies": {
     "@inlayer/web": "file:../../../packages/web",
