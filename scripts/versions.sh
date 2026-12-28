@@ -2,7 +2,7 @@
 # Keeps every inlayer package on one version. `check` (the default) exits 1 when the npm, pub and
 # Maven versions differ; `sync` writes the @inlayer/web version into pubspec.yaml,
 # gradle.properties and the KMP README's setup snippet, and renames a leading `## Unreleased` in
-# the Flutter CHANGELOG to that version
+# the Flutter CHANGELOG to that version (or adds a "no changes" entry when there is none)
 # (the Version Packages PR runs it after `changeset version`).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,6 +18,11 @@ case "${1:-check}" in
     sed -i.bak "s/^version: .*/version: $web/" "$pubspec"
     sed -i.bak "s/^VERSION_NAME=.*/VERSION_NAME=$web/" "$gradle"
     sed -i.bak "1s/^## Unreleased$/## $web/" "$changelog"
+    # pub.dev refuses a version its CHANGELOG doesn't mention, so a release with no Flutter changes gets a line.
+    if ! grep -q "^## $web\$" "$changelog"; then
+      printf '## %s\n\n- No Flutter changes; released to match @inlayer/web %s.\n\n' "$web" "$web" | cat - "$changelog" > "$changelog.new"
+      mv "$changelog.new" "$changelog"
+    fi
     sed -i.bak "s|dev.axonpack:inlayer:[^\"]*\"|dev.axonpack:inlayer:$web\"|" "$kmpreadme"
     rm "$pubspec.bak" "$gradle.bak" "$changelog.bak" "$kmpreadme.bak"
     ;;

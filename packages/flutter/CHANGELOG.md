@@ -1,3 +1,7 @@
+## 1.1.0
+
+- No Flutter changes; released to match @inlayer/web 1.1.0.
+
 ## 1.0.0
 
 - Disposing an `InlayerView` fails its open calls at once with `TIMEOUT` (`The view was closed`)
