@@ -210,10 +210,11 @@ Each framework below has a small example in [`example/frameworks`](../../example
 `/`, `/about`, a dynamic `/items/:id` and a 404. CI builds every example and checks its route table
 with the same resolver the apps use.
 
-| Framework                               | Build                                  | Setup                                                                                                                            |
-| --------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Preact (Vite)                           | `inlayer build spa`                    | The Vite plugin. With `preact-iso`, pass `navigate` (push the path, then fire `popstate`) so the app's `navigate` doesn't reload |
-| React Router 7, SPA mode (`ssr: false`) | `inlayer build spa --out build/client` | Add `@react-router/node`. Call `inlayer()` in an effect in the root route with `navigate: useNavigate()`                         |
+| Framework                                                      | Build                                                                  | Setup                                                                                                                            |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Preact (Vite)                                                  | `inlayer build spa`                                                    | The Vite plugin. With `preact-iso`, pass `navigate` (push the path, then fire `popstate`) so the app's `navigate` doesn't reload |
+| React Router 7, SPA mode (`ssr: false`)                        | `inlayer build spa --out build/client`                                 | Add `@react-router/node`. Call `inlayer()` in an effect in the root route with `navigate: useNavigate()`                         |
+| React Router 7, framework mode with `prerender` (`ssr: false`) | `inlayer build spa --out build/client --fallback /__spa-fallback.html` | As SPA mode. Listed paths are prerendered; every other path, dynamic ones included, gets `__spa-fallback.html`                   |
 
 ## Files that only the app build uses
 
