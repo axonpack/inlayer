@@ -51,7 +51,9 @@ export default function VideoPage() {
         muted
         loop
         playsInline
+        // The clip's own size, so the buttons beside it don't move when its metadata loads.
         width={160}
+        height={120}
         onTimeUpdate={() =>
           video.current!.currentTime > 0 && setState((s) => (s === "idle" ? "playing" : s))
         }
