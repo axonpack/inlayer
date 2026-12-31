@@ -1584,10 +1584,12 @@ didFinishNavigation:(WKNavigation *)navigation
    * When the initial load fails due to network connectivity issues,
    * [_webView reload] doesn't reload the webpage. Therefore, we must
    * manually call [_webView loadRequest:request].
+   * After the content process dies the URL is empty too, but the history
+   * still holds the page, so [_webView reload] brings back that page.
    */
   NSURLRequest *request = [self requestForSource:self.source];
 
-  if (request.URL && !_webView.URL.absoluteString.length) {
+  if (request.URL && !_webView.URL.absoluteString.length && !_webView.backForwardList.currentItem) {
     [_webView loadRequest:request];
   } else {
     [_webView reload];
