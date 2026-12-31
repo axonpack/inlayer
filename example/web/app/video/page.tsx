@@ -21,7 +21,7 @@ export default function VideoPage() {
   const seeking = useRef(false);
   const [state, setState] = useState("idle");
   const [log, setLog] = useState<string[]>([]);
-  const note = (text: string) => setLog((old) => [...old.slice(-9), text]);
+  const note = (text: string) => setLog((old) => [...old.slice(-15), text]);
 
   // Plain listeners for the events React has no prop for under that name.
   useEffect(() => {
@@ -31,7 +31,15 @@ export default function VideoPage() {
       el.addEventListener(name, listener);
       return () => el.removeEventListener(name, listener);
     });
-    return () => listeners.forEach((off) => off());
+    // Whether a tap reaches the page at all, and where.
+    const tap = (event: Event) => note(`${event.type} ${(event.target as HTMLElement).tagName}`);
+    document.addEventListener("touchstart", tap, true);
+    document.addEventListener("click", tap, true);
+    return () => {
+      listeners.forEach((off) => off());
+      document.removeEventListener("touchstart", tap, true);
+      document.removeEventListener("click", tap, true);
+    };
   }, []);
 
   return (
@@ -43,7 +51,9 @@ export default function VideoPage() {
         muted
         loop
         playsInline
+        // The clip's own size, so the buttons beside it don't move when its metadata loads.
         width={160}
+        height={120}
         onTimeUpdate={() =>
           video.current!.currentTime > 0 && setState((s) => (s === "idle" ? "playing" : s))
         }

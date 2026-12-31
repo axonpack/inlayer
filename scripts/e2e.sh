@@ -61,11 +61,7 @@ run() {
   for flow in "${flows[@]}"; do
     # ponytail: one retry, since emulators and simulators on CI sometimes fail to launch the app.
     maestro test -e "APP_ID=$id" -e "HOST=$host" "example/e2e/$flow.yaml" ||
-      maestro test -e "APP_ID=$id" -e "HOST=$host" "example/e2e/$flow.yaml" ||
-      # The Flutter view on iOS sometimes never delivers the Play tap (open item in the plan's TODO), so
-      # that one flow reports a warning and doesn't fail the job. Remove this once a device check explains it.
-      { [ "$flow" = video ] && [ "$os" = ios ] && echo "::warning::video flow failed on $host iOS"; } ||
-      return 1
+      maestro test -e "APP_ID=$id" -e "HOST=$host" "example/e2e/$flow.yaml"
   done
 }
 
