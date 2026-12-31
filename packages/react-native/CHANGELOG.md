@@ -1,5 +1,12 @@
 # @inlayer/react-native
 
+## 1.1.2
+
+### Patch Changes
+
+- a697411: - iOS: when the web view's renderer stops, the view reloads the page it was on. Before, it went back to the start page.
+- @inlayer/web@1.1.2
+
 ## 1.1.1
 
 ### Patch Changes
