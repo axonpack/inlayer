@@ -1,3 +1,7 @@
+## 1.1.2
+
+- No Flutter changes; released to match @inlayer/web 1.1.2.
+
 ## 1.1.1
 
 - iOS: the file server answers `Range` requests (206, `Content-Range`, 416 past the end) and sends
