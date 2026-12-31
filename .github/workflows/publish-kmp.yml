@@ -10,7 +10,7 @@ jobs:
   publish:
     # "Run workflow" publishes VERSION_NAME from main; any other branch is skipped.
     if: github.repository == 'axonpack/inlayer' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main')
-    runs-on: macos-15-intel # the iOS targets only build on macOS; the Intel image, because arm64 runners were often not acquired
+    runs-on: macos-15 # the iOS targets only build on an arm64 Mac
     environment: maven-central
     permissions:
       contents: read
@@ -21,6 +21,8 @@ jobs:
       ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.ORG_GRADLE_PROJECT_signingInMemoryKeyId }}
       ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.ORG_GRADLE_PROJECT_signingInMemoryKeyPassword }}
     steps:
+      - name: Run on an arm64 Mac
+        run: test "$(uname -m)" = arm64 || { echo "::error::KMP must publish from an arm64 Mac, or the iOS targets are skipped"; exit 1; }
       - uses: actions/checkout@v4
       - name: The tag matches VERSION_NAME
         if: github.ref_type == 'tag'
